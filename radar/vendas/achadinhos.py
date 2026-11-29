@@ -947,7 +947,10 @@ def de_inflado(o: dict) -> bool:
         return False
     s = sinais_de(o)
     de, por = o.get("preco_antigo") or 0, o.get("preco") or 0
-    if de > (DE_CONFERIDO_MAX if s.get("de_conferido") else DE_MAX) * por > 0 and not s.get("oficial"):
+    # 28/11 23h52 (Claude, regra da dona de 26/10 "promoções honestas"): o "De" de tabela só vale na loja da PRÓPRIA
+    # marca. Revendedora da área oficial da Shopee (koksara, Evas, Poderosa Beleza…) passava com "De" de 4× (Keune
+    # "De R$ 499,58 por R$ 119,90" no grupo às 21h33): eram 249 ofertas em 3 dias.
+    if de > (DE_CONFERIDO_MAX if s.get("de_conferido") else DE_MAX) * por > 0 and not loja_oficial_da_marca(o):
         return True
     # 13/11 (Beto 09–13/10, 6×; dona 26/10 "promoções honestas"): na Shopee e no ML, "De" EXATAMENTE 2× com menos de
     # 3 dias de histórico é o padrão do De inflado (~1% das ofertas de 48 h)
