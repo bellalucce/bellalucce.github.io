@@ -5493,7 +5493,7 @@ def preco_fresco(o: dict, agora: datetime | None = None) -> bool:
         h = min(h, 12)
     if o.get("fonte") == "oceane_afiliados":
         h = min(h, OCEANE_VALIDADE_H)
-    if not _da_shopee(o):  # 28/11 12h: loja sem releitura na hora (a Shopee é relida 1 min antes do post) → 1 h no máximo (era 6 h até 28/11 13h50)
+    if not relivel_na_hora(o):  # 28/11 12h: loja sem releitura na hora (a Shopee é relida 1 min antes do post) → 1 h no máximo (era 6 h até 28/11 13h50)
         h = min(h, PRECO_SEM_RELEITURA_H)
     return visto.replace("T", " ") >= (agora - timedelta(hours=h)).isoformat(sep=" ", timespec="seconds")
 
@@ -5516,6 +5516,27 @@ def _da_shopee(o: dict) -> bool:
     return str(o.get("id") or "").startswith("shpaf:") or bool(_RX_SHOPEE_ITEM.search(o.get("link_loja") or ""))
 
 
+def _da_oceane(o: dict) -> bool:
+    return o.get("fonte") == "oceane_afiliados" and bool(re.fullmatch(r"oce:\d+", str(o.get("id") or "")))
+
+
+def relivel_na_hora(o: dict) -> bool:
+    """29/11 09h04 (Claude, revisão: desde 28/11 13h50 Magalu e Océane quase não saíam — "sem preço fresco no radar" em
+    todas as rodadas, o grupo só com Shopee; dona 27/11: "a prioridade… é vendas em tudo"): a Océane tem API pública por
+    produto (1 chamada, o servidor alcança) → é relida 1 min antes do post como a Shopee e volta à validade própria
+    (OCEANE_VALIDADE_H) na fila. Magalu, Amazon e ML seguem barrando o robô → 1 h."""
+    return _da_shopee(o) or _da_oceane(o)
+
+
+def _reler_oceane(o: dict, ler=None) -> dict | None:
+    pid = str(o["id"]).split(":", 1)[1]
+    if ler is not None:
+        return ler(pid)
+    from vendas.integracoes import oceane
+    with httpx.Client(timeout=20) as cli:
+        return oceane.por_produto(pid, cli)
+
+
 def _ids_shopee(o: dict) -> tuple[str, str | None] | None:
     m = _RX_SHOPEE_ITEM.search(o.get("link_loja") or "")
     if m:
@@ -5529,14 +5550,20 @@ def relido_agora(o: dict, ler=None, agora: datetime | None = None) -> tuple[bool
     """(pode_postar, motivo). Chamado 1 minuto antes do envio de cada oferta (rodada do grupo, pedido da dona e canal
     do Telegram). `ler(item, loja)` = leitura da Shopee (padrão: API de afiliados, por_item)."""
     agora = agora or datetime.now()
-    if not _da_shopee(o):
+    oce = _da_oceane(o)
+    if not oce and not _da_shopee(o):
         return (True, "preço visto há pouco") if preco_fresco(o, agora) else \
             (False, f"preço visto há mais de {PRECO_SEM_RELEITURA_H} h e esta loja não dá para reler na hora")
-    ids = _ids_shopee(o)
+    loja = "Océane" if oce else "Shopee"
+    ids = None if oce else _ids_shopee(o)
     try:
-        if ids is None:
+        if oce:
+            novo = _reler_oceane(o, ler)
+            if novo and novo.get("varia"):
+                return False, "na Océane o preço agora muda por cor"
+        elif ids is None:
             raise ValueError("sem o número do item da Shopee")
-        if ler is None:
+        elif ler is None:
             from vendas.integracoes import shopee_afiliados
             with httpx.Client(timeout=20) as cli:
                 novo = shopee_afiliados.por_item(ids[0], ids[1], cli)
@@ -5546,9 +5573,9 @@ def relido_agora(o: dict, ler=None, agora: datetime | None = None) -> tuple[bool
         visto = preco_visto_em(o).replace("T", " ")
         if visto and visto >= (agora - timedelta(minutes=RELIDO_SEM_API_MIN)).isoformat(sep=" ", timespec="seconds"):
             return True, f"API sem resposta ({type(e).__name__}), preço lido há menos de {RELIDO_SEM_API_MIN} min"
-        return False, f"não consegui reler o preço na Shopee ({type(e).__name__})"
+        return False, f"não consegui reler o preço na {loja} ({type(e).__name__})"
     if not novo or not float(novo.get("preco") or 0):
-        return False, "o produto saiu da Shopee (a API não acha mais)"
+        return False, f"o produto saiu da {loja} (a API não acha mais)"
     antes, depois = float(o.get("preco") or 0), float(novo["preco"])
     agora_txt = agora.isoformat(sep=" ", timespec="seconds")
     try:
