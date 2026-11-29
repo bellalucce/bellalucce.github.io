@@ -2200,10 +2200,27 @@ def _trocar_foto_pequena(o: dict, tentativas: list) -> int | None:
     return None
 
 
+# 29/11 13h00 (Claude; dona 12h52: "nossos links estão funcionando corretamente? Para todos os links de afiliados?"):
+# conferidos todos os links do site, 5 ofertas da Beautybox (e 10 links nas páginas de categoria) saíam com o link comum
+# da loja, sem marca nossa (não temos programa com ela): o clique não rendia nada. Oferta sem link nosso não entra no site.
+MARCA_NOSSA = re.compile(
+    r"^https://(?:s\.shopee\.com\.br/\w+|shope\.ee/an_redir\?.*affiliate_id=|meli\.la/\w+|mercadolivre\.com/sec/\w+"
+    r"|(?:produto\.|www\.)?mercadolivre\.com\.br/.*matt_word=bellalucce|link\.amazon/\w+|amzn\.to/\w+"
+    r"|www\.amazon\.com\.br/.*tag=bellalucce-20|www\.magazinevoce\.com\.br/magazinebellalucce/|www\.awin1\.com/cread\.php\?.*awinaffid=3111704"
+    r"|tidd\.ly/\w+|www\.oceane\.com\.br/.*utmi_pc=BELLALUCCE|(?:[\w.-]+\.)?lomadee\.\w+/"
+    r"|shopee\.com\.br/shop/254425847|lista\.mercadolivre\.com\.br/_CustId_1049022478)", re.I)
+
+
+def link_rende(link_loja: str | None) -> bool:
+    """O link que o site vai mostrar leva a nossa marca de afiliado (ou é a nossa loja)?"""
+    lk = link_afiliado(link_loja) or ""
+    return bool(MARCA_NOSSA.match(lk) or (LINK_LOMADEE.match(lk) if lk else False))
+
+
 def selecionar_vitrine(horas: int = 36) -> list[dict]:
     """As ofertas do site, já na ordem da página: só nicho, 1 por produto (a melhor), foto boa, beleza/dermo na frente."""
     base = [o for o in melhores(horas, 20000) if o["link_loja"] and o.get("foto") and no_nicho_site(o) and not de_inflado(o)
-            and bonita_site(o)]  # 20/10 (dona: "promoções muito feinhas"): só o que tem cara de mimo
+            and bonita_site(o) and link_rende(o["link_loja"])]  # 20/10 (dona: "promoções muito feinhas"): só o que tem cara de mimo
     try:
         base = [o for o in base if not acima_do_mercado(o)]
     except Exception:  # noqa: BLE001 — sem base de preços para comparar: segue
