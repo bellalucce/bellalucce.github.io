@@ -7972,8 +7972,16 @@ def foto_boa(o: dict) -> bool:
     # 27/10 (dona: "quando tiver coisa baixa dos pixels do mínimo, você resolve aí e posta do mesmo jeito"): pedido
     # DELA com foto real entre FOTO_MIN_PEDIDO e 600 px vai — o envio (whatsapp._quadro_nitido) amplia com nitidez e
     # centraliza no quadro branco 1080×1080
-    return (bool(f) and foto_px(f) >= (FOTO_MIN_PEDIDO if o.get("pedido_dona") else FOTO_MIN_PX)
+    return (bool(f) and foto_px(f) >= foto_min_de(o)
             and (not f.startswith("http") or foto_nitida(f)))
+
+
+def foto_min_de(o: dict) -> int:
+    """29/11 12h21 (Claude; verificador do servidor: Boca Rosa das 12h04 com foto de 542 px): a folga de 27/10 (300 px,
+    ampliada no envio) é para pedido DELA. Desde 17/11 os pedidos que o robô tira das referências, bombas e relâmpagos
+    (bombas.py grava no mesmo pedidos_dona.json, com "origem") ganhavam a mesma folga sem ela ter pedido. Esses voltam
+    ao mínimo do grupo (600 px)."""
+    return FOTO_MIN_PEDIDO if o.get("pedido_dona") and not o.get("pedido_origem") else FOTO_MIN_PX
 
 
 def foto_do_mesmo_produto(o: dict, fotos: dict | None = None) -> str | None:
