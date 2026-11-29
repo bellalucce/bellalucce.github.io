@@ -8576,6 +8576,23 @@ def _copiar_sem_nome(origem, destino) -> None:
     Path(destino).write_text(texto, encoding="utf-8")
 
 
+
+def leitura_depois_do_envio(u, enviado_ts: float) -> bool:
+    """A leitura mais nova (texto ISO do banco) é posterior ao último envio do ml.json? Sem leitura válida = não."""
+    try:
+        return datetime.fromisoformat(str(u)).timestamp() > enviado_ts
+    except (ValueError, TypeError):
+        return False
+
+
+
+def mandar_antes_da_rodada(agora: datetime, enviado_ts: float, leitura_mais_nova) -> bool:
+    """Entre :40 e :59 (antes da rodada da hora cheia), com o último envio de 15+ min e leitura mais nova que ele."""
+    if not 40 <= agora.minute <= 59 or agora.timestamp() - enviado_ts < 15 * 60:
+        return False
+    return leitura_depois_do_envio(leitura_mais_nova, enviado_ts)
+
+
 def publicar_site() -> str:
     """Alimenta o RADAR NA NUVEM (repo bellalucce/bellalucce.github.io, GitHub Actions a cada 20 min — quem monta e
     publica o site é a nuvem, mesmo com o PC desligado). O PC só envia, quando mudam: o código deste módulo, a config,
@@ -8600,12 +8617,19 @@ def publicar_site() -> str:
     # troca vira um commit de ~2 MB no repositório público.
     arq = radar / "dados" / "ml.json"
     # 10/10: a Océane foi relida DEPOIS do último ml.json → manda já (senão a área /oceane/ ficava até 1 h vazia)
-    oce = db.consultar("SELECT MAX(atualizado_em) AS u FROM ofertas WHERE fonte = 'oceane_afiliados'")
-    try:
-        oce_nova = arq.exists() and datetime.fromisoformat(str(oce[0]["u"])).timestamp() > arq.stat().st_mtime
-    except (ValueError, TypeError, IndexError, KeyError):
-        oce_nova = False
-    if not arq.exists() or oce_nova or time.time() - arq.stat().st_mtime > 55 * 60:
+    # 29/11 17h4x (Claude): a Magalu também. O post só sai com preço visto na última hora (PRECO_SEM_RELEITURA_H) e a coleta
+    # das 16h57 só chegou ao servidor às 17h33 (ml.json de 17h12, antes de a coleta acabar): as 51 aprovadas perderam as
+    # rodadas das 17h e das 18h. Leitura nova da Océane OU da Magalu depois do último ml.json → manda já.
+    oce = db.consultar("SELECT MAX(atualizado_em) AS u FROM ofertas WHERE fonte IN ('oceane_afiliados', 'magalu_epoca')")
+    oce_nova = arq.exists() and leitura_depois_do_envio(oce[0]["u"] if oce else None, arq.stat().st_mtime)
+    # 29/11 17h4x (Claude): o ML também perdia rodadas ("zerou em «com link e foto, preço na validade da loja»"): a
+    # rodada é na hora cheia e o ml.json saía de 55 em 55 min, fora de compasso. Agora, entre :40 e :59, se há leitura
+    # nova desde o último envio (e ele tem 15+ min), manda antes da rodada; segue no máximo ~1 envio por hora.
+    novas = db.consultar("SELECT MAX(atualizado_em) AS u FROM ofertas WHERE fonte = 'ml_afiliados' "
+                         "OR (aprovada = 1 AND link_loja IS NOT NULL)")
+    antes_da_rodada = arq.exists() and mandar_antes_da_rodada(datetime.now(), arq.stat().st_mtime,
+                                                              novas[0]["u"] if novas else None)
+    if not arq.exists() or oce_nova or antes_da_rodada or time.time() - arq.stat().st_mtime > 55 * 60:
         ofs = db.consultar("SELECT * FROM ofertas WHERE atualizado_em >= datetime('now', 'localtime', '-36 hours') "
                            "AND (fonte = 'ml_afiliados' OR (aprovada = 1 AND link_loja IS NOT NULL)) ORDER BY id")
         for r in ofs:
