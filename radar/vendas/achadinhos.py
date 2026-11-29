@@ -4399,7 +4399,20 @@ def titulo_do_post(o: dict) -> str:
     from vendas import titulo_regras
     if (o.get("grupo") or "") == "moda":   # 12/10 (Rita): "Sandalia", "Tenis", "Ziper" saem com acento
         t = titulo_regras.acentuar(t)
-    return titulo_regras.consertar(t, o.get("grupo") or "")
+    return sem_palavra_repetida(titulo_regras.consertar(t, o.get("grupo") or ""))
+
+
+_PALAVRA_DUPLA = re.compile(r"(?i)\b(\w{3,})(\s+\1\b)+")
+
+
+def sem_palavra_repetida(t: str) -> str:
+    """28/11 21h34 (Claude; caixa HERMES 20h10: saiu no grupo «Manta Casal… Cereja Cereja 1.1 G Branca»): palavra
+    repetida em seguida (3+ letras) fica uma vez só, menos nome que se repete de propósito (pisca pisca, tic tac…)."""
+    from vendas import titulo_regras
+
+    def troca(m):
+        return m.group(0) if titulo_regras._NOME_REPETIDO_OK.match(f"{m.group(1)} {m.group(1)}") else m.group(1)
+    return _PALAVRA_DUPLA.sub(troca, str(t or ""))
 
 
 def _cupom_shopee_manha(o: dict, agora: datetime | None = None) -> str | None:
