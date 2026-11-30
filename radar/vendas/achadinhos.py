@@ -3224,11 +3224,13 @@ def kits_amigo_secreto(pasta=None, agora: datetime | None = None) -> list[dict]:
     def por(chave: str, nome: str, preco: str, link: str, foto: str, kit: bool) -> None:
         valor = _as_valor(preco)
         loja_ok = "shopee" in link or "mercadolivre.com.br" in link   # 24/11: kit do ML também (Shopee em férias)
-        if chave in vistos or not (link and loja_ok and foto and 0 < valor <= AS_FAIXAS[-1][0]):
+        # 29/11 (Claude): o mesmo kit vinha do foco ("item:kit_n1") e dos kits do grupo ("kit:n1") com o MESMO link, e a
+        # página mostrava os kits N1-N5 duas vezes; agora o link também conta como repetido
+        if chave in vistos or link in vistos or not (link and loja_ok and foto and 0 < valor <= AS_FAIXAS[-1][0]):
             return
         if not (config.RAIZ / foto).is_file():
             return
-        vistos.add(chave)
+        vistos.update((chave, link))
         (kits if kit else avulsos).append({"chave": chave, "nome": re.sub(r"\s*\((?:[^()]*Shopee[^()]*)\)\s*$", "", nome),
                                            "preco": re.sub(r"\s*\(Shopee\)\s*$", "", preco).strip(), "valor": valor,
                                            "link": link, "foto": foto, "kit": kit})
