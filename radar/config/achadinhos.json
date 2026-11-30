@@ -24,6 +24,7 @@
     "whatsapp_canal": 0
   },
   "grupo_quem": "nuvem",
+  "aviso_preco_substitui_fixada": true,
   "so_feminino_ate": "2099-12-31",
   "telegram": "",
   "posts_por_rodada": 6,
@@ -87,7 +88,47 @@
     },
     "teto_hora": 6,
     "espalhar_na_hora": true,
-    "teto_rodada": 4
+    "teto_rodada": 4,
+    "teste_menos_posts": {
+      "ligado": true,
+      "de": "2026-11-30",
+      "ate": "2026-12-07",
+      "cotas_hora": {
+        "9": 2,
+        "10": 1,
+        "11": 2,
+        "12": 2,
+        "13": 2,
+        "15": 2,
+        "16": 1,
+        "17": 2,
+        "18": 3,
+        "19": 3,
+        "20": 3,
+        "21": 2
+      },
+      "antes_cotas_hora": {
+        "8": 1,
+        "9": 3,
+        "10": 1,
+        "11": 3,
+        "12": 4,
+        "13": 3,
+        "14": 1,
+        "15": 4,
+        "16": 1,
+        "17": 3,
+        "18": 4,
+        "19": 5,
+        "20": 5,
+        "21": 5
+      },
+      "base_cliques_22_a_28_11": 7,
+      "base_cliques_shopee_14d": 38,
+      "base_pedidos_shopee_14d": 0,
+      "base_posts_por_dia": 43,
+      "quem": "dona 30/11 00h35 (cartão grupo_menos_posts_2911, 'Sim, pode'): 25 posts/dia por 7 dias, só os mais fortes; comparar cliques com a base. Passou de 07/12 (ou ligado=false) o ritmo volta sozinho para antes_cotas_hora."
+    }
   },
   "mix_noite": {
     "ligado": true,
