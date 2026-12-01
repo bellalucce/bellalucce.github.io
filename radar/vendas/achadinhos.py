@@ -198,6 +198,10 @@ FORA = re.compile(  # fora da linha do grupo (pedido do usuário): automotivo, r
     r"ra[çc][ãa]o .*(renal|urin|gastro|hipoalerg|obes|hep[áa]t|terap|veterin|diet)|"
     r"placa de v[íi]deo|processador (intel|amd|ryzen|core)|placa-?m[ãa]e|mem[óo]ria ram|fonte atx|gabinete gamer|"
     r"rolamento|parafuso|disjuntor|cabo flex|fio el[ée]tric|v[áa]lvula|mangueira de press|motor el[ée]tric|"
+    # 01/12 15h (dona: "controle remoto, cara, saiu assim de um nicho que a gente nunca esteve"; post do ML 13h04
+    # "Kit 3 Controle Remoto Universal… Portão Eletrônico… Cerca Elétrica"): segurança de casa/portão fica fora
+    r"controle remoto|port[ãa]o (?:eletr|autom)|cerca el[ée]tric|alarme (?:residencial|de seguran|sem fio)|interfone|"
+    r"fechadura (?:eletr|digital|biom)|c[âa]mera (?:de seguran|ip\b|wi-?fi)|sensor de presen|"
     r"livro|apostila|camiseta de time|uniforme (escolar|de time|profissional|militar)|"
     r"inalador|nebulizador|ox[íi]metro|medidor de press|aparelho de press|term[ôo]metro cl[íi]nic|glicos|palmilha", re.I)
 STOP = {"de", "da", "do", "das", "dos", "com", "para", "e", "em", "a", "o", "kit", "c", "p", "sem", "novo", "nova",
