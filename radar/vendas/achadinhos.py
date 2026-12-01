@@ -4599,6 +4599,11 @@ def itens_do_foco(cfg: dict, foco: dict, so_shopee: bool = True) -> list[tuple[s
         if it.get("chamada"):
             p["chamada"] = it["chamada"]
         ok = bool(ok and p.get("links") and p.get("foto") and (config.RAIZ / p["foto"]).is_file())
+        try:  # 30/11 22h35: "N cores"/"N tons" da legenda = o que está à venda na Shopee agora (contagem_cores.py)
+            from vendas import contagem_cores
+            p = contagem_cores.corrigir_produto(p)
+        except Exception:  # noqa: BLE001
+            pass
         out.append((chave, p, ok))
     return out
 
