@@ -1976,7 +1976,7 @@ MARCA_BONITA = re.compile(
     r"vizzano|arezzo|schutz|anacapri|santa lolla|capodarte|vnox|rommanel|pandora"
     r")(?!\w)")
 FEIO_SITE = re.compile(
-    r"(?i)firmador|flacidez|estrias|celulite|bumbum|clare(?:ador|adora|ar|amento)|virilha|axilas?|melasma|"
+    r"(?i)firmador|\btightening\b|\bfirming\b|\bwhitening\b|stretch ?marks?|flacidez|estrias|celulite|bumbum|clare(?:ador|adora|ar|amento)|virilha|axilas?|melasma|"
     r"manchas escuras|psor[íi]ase|coceira|micose|antibacterian|gravidez|remo[çc][ãa]o de rugas|"
     r"verisol|biotina|magn[ée]sio|inositol|sil[íi]cio|coq-?10|\bpotes?\b|"
     r"algod[ãa]o|len[çc]os? de papel|removedor (?:de )?esmalte|magic remover|tiras de banho|anti ?-?poeira|"
