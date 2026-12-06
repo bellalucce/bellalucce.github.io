@@ -7401,6 +7401,39 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
     return out
 
 
+# 06/12 15h56 (Claude; dona 15h30 "só vai fazendo"; proposta 30-Planos/2026-12-06-grupo-cliques.md, mudança 1): desde
+# 04/12 só 47 de 97 posts levaram a página /c/ que conta o clique. A página é criada ~10 min antes da rodada e o site
+# só a põe no ar ~20 min depois (meli.la/1R62YVR: criada 14h53, post 15h05, no ar 15h12), então o post saía com o link
+# direto e o clique ficava no escuro. Agora as ofertas cuja página JÁ está no ar vão para a frente da fila (ordem
+# estável: ninguém sai da fila, e as regras de loja, tipo e pedido da dona seguem por cima). Desligar: False.
+PREFERIR_C_NO_AR = True
+
+
+def preferir_c_no_ar(cand: list[dict], tem_c=None) -> list[dict]:
+    """Ordem estável: primeiro as ofertas com /c/ no ar para o link que o post levaria; depois as outras.
+    Só leitura: olha no registro do link_contador a página feita para o id da oferta (gerar_paginas grava "oferta").
+    Não chama link_afiliado aqui: ele encurta o link da Shopee (rede + grava shopee_links.json) para cada candidata."""
+    if tem_c is None:
+        try:
+            from vendas.integracoes import link_contador
+            if not link_contador.ligado():
+                return cand
+            no_ar = {str(v.get("oferta")) for v in link_contador.registro().values() if v.get("no_ar") and v.get("oferta")}
+        except Exception:  # noqa: BLE001
+            return cand
+
+        def tem_c(o: dict) -> bool:
+            return str(o.get("id")) in no_ar
+    com, sem = [], []
+    for o in cand:
+        try:
+            ok = bool(o.get("link_loja")) and tem_c(o)
+        except Exception:  # noqa: BLE001
+            ok = False
+        (com if ok else sem).append(o)
+    return com + sem
+
+
 def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conferir_foto: bool = True,
                  canal: str = "grupo") -> list[dict]:
     """Próximas ofertas para o grupo: aprovadas, com link e foto, ainda não postadas; o melhor de cada tipo de produto
@@ -7408,6 +7441,8 @@ def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, co
     01/10 (dona): Shopee SEMPRE com link curto oficial → sem ele a oferta espera (so_com_link_curto)."""
     cand, recentes, amazon_ok = _candidatos(horas, so_com_link_curto)
     cand = dentro_do_teto_dia(cand)  # 09/10 (dona): Shein no máx. 1 POR DIA (TETO_FONTE_DIA)
+    if PREFERIR_C_NO_AR:
+        cand = preferir_c_no_ar(cand)
     # 26/10: o filtro "só marca conhecida" fica em _candidatos (regras), para o estoque/ritmo também enxergarem
     # 05/10: a lista da revisora (nuvem._linhas_da_fila) só precisa do TEXTO — sem baixar e medir 40 fotos (prendia a
     # rodada do servidor). Quem posta continua conferindo a foto de cada uma.
