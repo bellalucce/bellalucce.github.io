@@ -6266,12 +6266,27 @@ def _html_ml_pelo_chrome(url: str, nh=None) -> str | None:
         if "pytest" in sys.modules:
             return None
         from vendas import navegador_hermes as nh
+    # 07/12 (Claude): abrir → esperar → ler → fechar eram passos soltos; o atendente (de 2 em 2 min) entrava no meio e a
+    # leitura vinha de outra página ou "ocupado" (vira "o Chrome não mostrou o anúncio" e o pedido da dona se perdia).
+    # Agora segura o navegador até o fim. Sem a vez = None (fora/ocupado: o pedido usa a leitura direta, como antes).
+    trava = getattr(nh, "trava", None)
+    if trava is None or (os.environ.get("PYTEST_CURRENT_TEST") and getattr(nh, "__name__", "") == "vendas.navegador_hermes"):
+        return _html_ml_chrome_na_vez(url, nh)
+    with trava("pedido_ml", base=getattr(getattr(nh, "PEDIDO", None), "parent", None), espera_s=90, validade_s=300) as pegou:
+        if not pegou:
+            return None
+        return _html_ml_chrome_na_vez(url, nh)
+
+
+def _html_ml_chrome_na_vez(url: str, nh) -> str | None:
     aba = "pedido_ml"
     try:
         if not nh.passo({"acao": "abrir", "url": url}, aba=aba).get("ok"):
             return None
         nh.passo({"acao": "esperar", "ms": 5000}, aba=aba, espera_s=30)
         lt = nh.passo({"acao": "ler"}, aba=aba)
+        if lt.get("ocupado"):   # 07/12: leitura perdida não é "verificação do ML": volta None (leitura direta)
+            return None
         return str(lt.get("html") or "") if lt.get("ok") and not PAREDE_ML.search(str(lt.get("url") or "")) else ""
     except Exception:  # noqa: BLE001 — sem o Chrome do Hermes: segue pela leitura direta
         return None
