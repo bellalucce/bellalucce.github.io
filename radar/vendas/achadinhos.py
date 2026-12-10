@@ -1696,7 +1696,7 @@ def salvar_shopee_afiliados(itens: list[dict]) -> dict:
                     # 20/11 02h56 (Claude; 46 casadas da referência de 19/11 reprovadas: 7 de beleza/cabelo tinham
                     # perdido a marca): a coleta comum (beleza/marcas) relia o produto que veio dos grupos de referência
                     # e apagava o "referencia" → caía na régua comum (desconto mínimo) e saía de aprovada. Fica também.
-                    if antes and json.loads(antes[0] or "{}").get("origem") in ("vitrine_fiel", "referencia"):
+                    if antes and json.loads(antes[0] or "{}").get("origem") in ("vitrine_fiel", "referencia", "casa_bonita"):  # 10/12: casa_bonita também fica
                         sinais["origem"] = json.loads(antes[0] or "{}")["origem"]
                 except ValueError:
                     pass
@@ -5020,7 +5020,15 @@ CASA_BONITA = re.compile(
     r"bandeja (?:espelhada|decorativa)|quadros? decorativ|porta[- ]?retratos?|tapete (?:felpudo|shaggy|decorativo)|"
     r"cabides? de veludo|kit lavabo|"
     # 20/11 05h55 (Claude): colcha e cobre-leito são cama e banho como o "jogo de cama" (caíam fora do nicho)
-    r"\bcolchas?\b|cobre[- ]?leitos?|\bedredons?\b|\bfronhas?\b|\blen[çc][óo]is\b")
+    r"\bcolchas?\b|cobre[- ]?leitos?|\bedredons?\b|\bfronhas?\b|\blen[çc][óo]is\b|"
+    # 10/12 12h50 (dona, links de outra afiliada: mini ganso, saleiro, bomboniere, porta-alho, jogo americano, aparelho
+    # de jantar…): cozinha e mesa bonitas também são "casa bonita" (antes só quarto, banho e perfumaria de ambiente)
+    r"saleiros?|pimenteiros?|galheteiros?|a[çc]ucareiros?|manteigueiras?|bomboni?eres?|porta[- ]?(?:alho|temperos?|"
+    r"condimentos?|papel[- ]toalha|guardanapos?|copos?|talheres)|suportes? (?:de |para )?(?:papel[- ]toalha|guardanapos?|"
+    r"temperos?)|jogos? americanos?|aparelhos? de (?:jantar|ch[áa]|caf[ée])|conjuntos? de (?:jantar|ch[áa]|caf[ée])|"
+    r"pratos? (?:de (?:sobremesa|porcelana|cer[âa]mica)|decorativos?)|\bpetisqueiras?|\bsaladeiras?|\bboleiras?|"
+    r"cesta decorativa|centros? de mesa|(?:mini )?(?:ganso|gato|coelho|passarinho|cachorro) decorativ[oa]|"
+    r"est[áa]tuas?|estatuetas?|figuras? decorativ|enfeites? (?:decorativos? )?de (?:mesa|resina|cer[âa]mica)")
 FORA_FEMININO = re.compile(r"(?i)barbear|barbeir|\bwahl\b|m[áa]quinas (?:de )?(?:cortar|corte|acabamento)|barbeador|\bbarbas?\b|p[óo]s[- ]barba|aparador|cortador de (?:cabelo|pelos)|"
                            r"m[áa]quina de (?:cortar|corte|acabamento)|navalha|depilador|caneta depil|infantil|crian[çc]a|"
                            # 09/10 noite (funil: beleza e moda boas caíam aqui por engano): "baby doll" é pijama (liberado
@@ -5413,8 +5421,65 @@ def _tema_da_epoca(o: dict) -> bool:
         return False
 
 
+# 10/12 12h50 (dona, vendo os achados de outra afiliada: mini ganso, saleiro, bomboniere, porta-alho, jogo americano…):
+# "você pode pôr de vez em quando algo bonito que não está em promoção, mas que é num valor ok de Shopee". Régua (do
+# Claude): Shopee (nosso link s.shopee e foto do anúncio), CASA bonita (CASA_BONITA: decoração, cozinha, mesa posta),
+# preço normal razoável (BONITO_PRECO_MIN a BONITO_PRECO_MAX), nota ≥ 4,7 e ≥ 1.000 vendidos. Frequência: no máx.
+# BONITO_DIA_MAX por dia e 1 a cada BONITO_ESPACO_POSTS posts do grupo (limitar_sem_promo), 1 por rodada.
+BONITO_PRECO_MIN, BONITO_PRECO_MAX, BONITO_NOTA_MIN, BONITO_VENDAS_MIN = 12.0, 150.0, 4.7, 1000
+BONITO_DIA_MAX, BONITO_ESPACO_POSTS = 2, 6
+
+
+def bonito_sem_promo(o: dict) -> bool:
+    """Coisa bonita de casa/cozinha/decoração da Shopee, a preço normal ok, sem desconto (dona, 10/12 12h50)."""
+    if o.get("fonte") != "shopee_afiliados" or o.get("grupo") != "casa" or tem_de_no_post(o):
+        return False
+    s, t = sinais_de(o), o.get("titulo") or ""
+    if not CASA_BONITA.search(t) or fora_do_perfil(t) or vencendo(t) or SPAM.search(t) or VOLUMOSOS.search(t):
+        return False
+    if (FALSIFICAVEL.search(t) or LUXO.search(t)) and not s.get("oficial"):
+        return False
+    try:
+        preco, nota = float(o.get("preco") or 0), float(o.get("nota") or 0)
+        vend = int(float(s.get("vendidos_num") or 0))
+    except (TypeError, ValueError):
+        return False
+    return (BONITO_PRECO_MIN <= preco <= BONITO_PRECO_MAX and nota >= BONITO_NOTA_MIN and vend >= BONITO_VENDAS_MIN
+            and bool(o.get("foto")) and bool(s.get("offer_link")) and no_perfil_feminino(o))
+
+
+def _bonitos_postados(limite: int = 40) -> list[tuple[bool, str]]:
+    """[(era_bonito, publicado_em)] dos últimos posts do grupo, do mais novo ao mais velho (só lê o banco)."""
+    r = db.consultar("SELECT sinais, preco, preco_antigo, publicado_em FROM ofertas WHERE publicado_em IS NOT NULL "
+                     "ORDER BY publicado_em DESC LIMIT ?", (limite,))
+    out = []
+    for x in r:
+        try:
+            origem = (json.loads(x["sinais"] or "{}") or {}).get("origem")
+        except (ValueError, TypeError):
+            origem = None
+        out.append((origem == "casa_bonita" and not (x["preco_antigo"] and x["preco_antigo"] > x["preco"]),
+                    str(x["publicado_em"])))
+    return out
+
+
+def bonito_permitido(postados: list | None = None) -> bool:
+    """Cabe um bonito sem promoção agora? No máx. BONITO_DIA_MAX hoje e 1 a cada BONITO_ESPACO_POSTS posts do grupo."""
+    try:
+        postados = _bonitos_postados() if postados is None else postados
+    except Exception:  # noqa: BLE001 — sem o banco, não solta (promoção segue sendo o foco)
+        return False
+    hoje = date.today().isoformat()
+    if sum(1 for b, q in postados if b and q[:10] == hoje) >= BONITO_DIA_MAX:
+        return False
+    desde = next((i for i, (b, _q) in enumerate(postados) if b), None)
+    return desde is None or desde >= BONITO_ESPACO_POSTS
+
+
 def achadinho_sem_promo(o: dict) -> bool:
     """Coisinha barata, bonita e viral do nicho que pode sair sem desconto (dona, 13/11 19h40)."""
+    if bonito_sem_promo(o):  # 10/12: casa/cozinha/decoração bonita da Shopee a preço normal ok
+        return True
     if tem_de_no_post(o) or o.get("fonte") not in ("shopee_afiliados", "ml_afiliados", "amazon_ref"):
         return False
     if o.get("grupo") == "eletronicos" or vencendo(o.get("titulo") or ""):
@@ -5472,7 +5537,8 @@ def lugar_sem_promo(cand: list, horas: float | None = None) -> list:
     return resto[:SEM_PROMO_POSICAO] + sem[:1] + resto[SEM_PROMO_POSICAO:]
 
 
-def limitar_sem_promo(cand: list, ja_hoje: int | None = None, devendo: set | None = None) -> list:
+def limitar_sem_promo(cand: list, ja_hoje: int | None = None, devendo: set | None = None,
+                      bonito_ok: bool | None = None) -> list:
     """Promoção é o foco: das sem promoção fica só a mais vendida (1 por rodada) e nenhuma depois do teto do dia.
     19/11 15h20 (Claude; funil no servidor: 7 da Amazon chegavam aqui, 5 sem "De", e a vaga ia para a Shopee mais
     vendida): a loja que deve a meta do dia (`devendo`, dona 18/11 "+10 da magalu e 10 da Amazon") vem primeiro na vaga;
@@ -5483,7 +5549,11 @@ def limitar_sem_promo(cand: list, ja_hoje: int | None = None, devendo: set | Non
     ja_hoje = sem_promo_hoje() if ja_hoje is None else ja_hoje
     vagas = max(0, min(SEM_PROMO_POR_RODADA, SEM_PROMO_DIA_MAX - ja_hoje))
     devendo = set(devendo or ())
-    fica = {o["id"] for o in sorted(sem, key=lambda o: (loja_de(o) not in devendo,
+    # 10/12: o "bonito" de casa só concorre se couber (2 por dia, 1 a cada 6 posts); quando cabe, leva a vaga da rodada
+    if bonito_ok is None:
+        bonito_ok = bonito_permitido() if any(bonito_sem_promo(o) for o in sem) else False
+    sem = [o for o in sem if bonito_ok or not bonito_sem_promo(o)]
+    fica = {o["id"] for o in sorted(sem, key=lambda o: (not bonito_sem_promo(o), loja_de(o) not in devendo,
                                                         -int(float(sinais_de(o).get("vendidos_num") or 0))))[:vagas]}
     return [o for o in cand if o["id"] in fica or not achadinho_sem_promo(o)]
 
