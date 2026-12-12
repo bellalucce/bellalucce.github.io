@@ -532,6 +532,9 @@ def limpar_titulo(t: str) -> str:
     # aparelho ("… 2000W SCN-01", "ES-50") FICA: decisão de 17/11 (test_titulo_codigo_reticencias_1711).
     t = re.sub(r"\b([A-Z][a-zà-ÿ]{3,})\1\b", r"\1", t)
     t = re.sub(r"\s+(?:volume|conte[úu]do|quantidade) (?:da|de) unidade\s*$", "", t, flags=re.I)
+    # 12/12 (Claude; escola: o inspetor barrou «Escova Secadora Mondial InfraRed ES-01-IR 1200W 3» como post bom — a
+    # Magalu manda o título cortado de "3 temperaturas"): dígito solto no fim, logo depois de uma medida, sai.
+    t = re.sub(r"(\d+(?:[.,]\d+)?\s?(?:w|v|ml|g|kg|l|cm|mm))\s+\d\s*$", r"\1", t, flags=re.I)
     t = re.sub(r"(?:\s+(?:do|da|de|dos|das|ao|e|com|para|p/|em|no|na|tam))+\s*$", "", t, flags=re.I)
     t = re.sub(r"\s{2,}", " ", t).strip(" -–|:/,")
     t = sem_lista_de_palavras(t)

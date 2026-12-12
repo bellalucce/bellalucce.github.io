@@ -329,6 +329,16 @@ PROIBIDAS = re.compile(r"(?i)\b(?:cura|curar|elimina\w*|acaba com|garantid\w*|mi
                        r"http|www|definitiv\w*|100%)|@")
 
 
+# 12/12 (Claude, diretor; caixa do HERMES 05h26): «COBERTOR PARA TODO TEMPO 🌟» estava no giro UNIVERSAL (ganchos_extra.json)
+# e saiu em gel de limpeza facial, aspirador, chapa de cabelo e difusor. Frase universal não pode nomear produto de cama.
+UNIVERSAL_COM_PRODUTO = re.compile(r"(?i)\b(?:cobertor(?:es)?|manta|edredom|travesseiro|colch[ãa]o)\b")
+
+
+def frase_com_produto_alheio(frase, titulo) -> bool:
+    """A frase cita um produto de cama (cobertor, manta…) e o título não é desse tipo de produto."""
+    return bool(UNIVERSAL_COM_PRODUTO.search(str(frase or ""))) and not UNIVERSAL_COM_PRODUTO.search(str(titulo or ""))
+
+
 def frase_ok(f: str, tipo: str = "") -> bool:
     letras = [c for c in f if c.isalpha()]
     emoji = any(ord(c) > 0x2100 and not c.isalpha() for c in f)
@@ -408,6 +418,8 @@ def _carregar_extra() -> int:
         for f in frases:
             if tipo == "UNIVERSAL" and isinstance(f, str) and re.search(r"DESCONTO|\bOFF\b|%", f):
                 continue  # 06/10 (Beto): frase universal vai até em oferta sem preço De — desconto só no OFF
+            if tipo == "UNIVERSAL" and isinstance(f, str) and UNIVERSAL_COM_PRODUTO.search(f):
+                continue  # 12/12: «COBERTOR PARA TODO TEMPO» saía em gel, aspirador e chapa (a frase fica no arquivo)
             if isinstance(f, str) and f not in lista and frase_ok(f, tipo):
                 lista.append(f)
                 n += 1
