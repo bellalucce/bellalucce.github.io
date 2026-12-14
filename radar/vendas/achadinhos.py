@@ -4619,6 +4619,41 @@ def itens_do_foco(cfg: dict, foco: dict, so_shopee: bool = True) -> list[tuple[s
     return out
 
 
+def _pecas_do_foco(itens: list, foco: dict) -> list[int] | None:
+    """Peças em casa de cada item do foco (0 = fora ou sem dado). No PC lê o estoque do Hermes; no SERVIDOR (sem banco)
+    lê o que o PC mediu e mandou em foco["_pecas_pc"] (nuvem._loja_para_servidor). None = sem dado nenhum."""
+    from vendas import rodizio_estoque as re_
+    base = _estoque_itens()
+    if not base:
+        medido = foco.get("_pecas_pc")
+        return [int(medido.get(c, 0) or 0) if ok else 0 for c, _, ok in itens] if medido else None
+    disp_ml, por_id = _estoque_ml(), {f"item:{i.get('id')}": i for i in foco.get("itens") or [] if i.get("id")}
+    pecas = []
+    for chave, _p, ok in itens:
+        if not ok:
+            pecas.append(0)
+        elif chave in por_id:
+            pecas.append(re_.pecas_do_kit(por_id[chave].get("estoque") or [], base))
+        elif chave.startswith("kit_ml:"):
+            pecas.append(int(disp_ml.get(chave[7:], 0) or 0))
+        else:
+            pecas.append(re_.pecas_do_produto(chave, base))
+    return pecas
+
+
+def _foco_com_mais_vez_ao_parado(itens: list, foco: dict) -> list:
+    """14/12 (dona 09/12 "faça esses aí se tornarem campeão de vendas"; 14/12 "o hermes q deve fazer tudo"): o rodízio do
+    foco dava a mesma vez a quem tem 1 peça e a quem tem 7. Só entre os itens que já passam nos crivos (ok: estoque, foto,
+    link), o de muita peça em casa repete meia volta depois (vendas/rodizio_estoque.py). Vale no PC e no servidor (que
+    recebe as peças em foco["_pecas_pc"]). Sem dado de estoque, igual a antes."""
+    try:
+        from vendas import rodizio_estoque as re_
+        pecas = _pecas_do_foco(itens, foco)
+        return re_.reforcar(itens, pecas) if pecas else itens
+    except Exception:  # noqa: BLE001 — rodízio é secundário: qualquer falha deixa a ordem de antes
+        return itens
+
+
 def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | None:
     """1 post/dia (1ª rodada da hora do foco), alternando os itens dia a dia; item sem estoque/foto → o próximo."""
     horas = [int(h) for h in foco.get("horas") or [19]]
@@ -4634,6 +4669,7 @@ def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | N
     itens = itens_do_foco(cfg, foco)
     if not any(ok for _, _, ok in itens):
         return None
+    itens = _foco_com_mais_vez_ao_parado(itens, foco)   # 14/12: quem tem mais peça em casa entra 2x na volta
     ini = datetime.strptime(foco["desde"][:16], "%Y-%m-%d %H:%M")
     if por_hora:  # nº do post = quantas horas da lista já passaram desde o início da janela (o 1º = item 1)
         hora_agora, dia, d = agora.replace(minute=0, second=0, microsecond=0), 0, ini.date()
