@@ -5671,6 +5671,86 @@ def _ids_shopee(o: dict) -> tuple[str, str | None] | None:
     return (oid.split(":", 1)[1], None) if oid.startswith("shpaf:") and oid.split(":", 1)[1].isdigit() else None
 
 
+# 14/12 (dona 01h35: "tô vendo uns furos aí… tá dando problema em postagem"; servidor 12/12 e 13/12): quando o preço
+# relido 1 min antes do post MUDA, a oferta não sai e a vaga se perde; e o servidor não guarda o preço novo (o banco dele
+# volta ao da coleta a cada rodada): a Escrivaninha Star "mudou de R$ 293,00 para R$ 319,20" 3 vezes no dia (16h, 17h15 e
+# 19h) e a Lola Oil Argan, o Perfume Scandal e o Brave La Rive repetiam igual, cada uma gastando uma vaga da rodada. A
+# Tangle Teezer foi barrada na conferência ("título parece frase traduzida") 5 vezes em 13/12. Agora a leitura fica num
+# arquivo da máquina: preço que SUBIU = a oferta sai da fila por RELIDO_VALE_H h (o negócio mudou); preço que CAIU = a
+# fila usa o preço relido; oferta barrada na conferência fica de fora por BARRADA_VALE_H h.
+RELIDOS_ARQ: Path | None = None   # None = o arquivo de verdade (o teste troca)
+RELIDO_VALE_H = 6
+BARRADA_VALE_H = 6
+
+
+def _relidos_arq() -> Path:
+    return RELIDOS_ARQ if RELIDOS_ARQ is not None else config.DADOS / "achadinhos" / "relidos_preco.json"
+
+
+def _relidos_ler(agora: datetime | None = None) -> dict:
+    """{"preco": {id: {...}}, "barradas": {id: {...}}} só com o que ainda vale. Erro de leitura = vazio."""
+    agora = agora or datetime.now()
+    try:
+        bruto = json.loads(_relidos_arq().read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 — sem o arquivo, ninguém está de quarentena
+        return {"preco": {}, "barradas": {}}
+    out: dict = {"preco": {}, "barradas": {}}
+    for chave in out:
+        for i, r in ((bruto or {}).get(chave) or {}).items():
+            try:
+                if datetime.fromisoformat(r["ate"]) > agora:
+                    out[chave][i] = r
+            except Exception:  # noqa: BLE001
+                continue
+    return out
+
+
+def _relidos_gravar(chave: str, id_oferta, dados: dict, horas: float, agora: datetime | None = None) -> None:
+    """Grava `dados` (+ "ate") em `chave` para a oferta. Em teste só grava se o arquivo foi trocado."""
+    if not id_oferta or (RELIDOS_ARQ is None and "pytest" in sys.modules):
+        return
+    agora = agora or datetime.now()
+    try:
+        atual = _relidos_ler(agora)
+        atual[chave][str(id_oferta)] = {**dados, "ate": (agora + timedelta(hours=horas)).isoformat(timespec="seconds")}
+        p = _relidos_arq()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(atual, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, p)
+    except Exception:  # noqa: BLE001 — a lembrança é secundária; a rodada segue
+        pass
+
+
+def barrar_por_um_tempo(o: dict, motivo: str = "", horas: float = BARRADA_VALE_H, agora: datetime | None = None) -> None:
+    """A oferta barrada na conferência da legenda por um problema DELA (título de frase traduzida, "De" que não bate,
+    Vivara, aviso de Prime/Pix) não volta à fila por `horas` h (antes voltava toda rodada). Problema que muda a cada
+    rodada (a frase do gancho, o preço do texto, o link) não conta: a próxima legenda pode passar."""
+    if not re.search(r"título|'[Dd]e'|Vivara|Prime|Pix", str(motivo)):
+        return
+    _relidos_gravar("barradas", o.get("id"), {"motivo": str(motivo)[:120]}, horas, agora)
+
+
+def sem_quarentena(fila: list[dict], agora: datetime | None = None) -> list[dict]:
+    """Tira da fila a oferta barrada há pouco e a de preço que subiu na releitura; a de preço que caiu volta com o
+    preço relido (cópia, a original não muda). Sem nada guardado devolve a própria lista."""
+    r = _relidos_ler(agora)
+    if not r["preco"] and not r["barradas"]:
+        return fila
+    out = []
+    for o in fila:
+        i = str(o.get("id"))
+        if i in r["barradas"]:
+            continue
+        p = r["preco"].get(i)
+        if p:
+            if p.get("subiu"):
+                continue
+            o = {**o, "preco": p["preco"], "preco_antigo": p.get("preco_antigo")}
+        out.append(o)
+    return out
+
+
 def relido_agora(o: dict, ler=None, agora: datetime | None = None) -> tuple[bool, str]:
     """(pode_postar, motivo). Chamado 1 minuto antes do envio de cada oferta (rodada do grupo, pedido da dona e canal
     do Telegram). `ler(item, loja)` = leitura da Shopee (padrão: API de afiliados, por_item)."""
@@ -5710,6 +5790,8 @@ def relido_agora(o: dict, ler=None, agora: datetime | None = None) -> tuple[bool
     except Exception:  # noqa: BLE001 — gravar é secundário; a decisão abaixo vale igual
         pass
     if antes <= 0 or abs(depois - antes) > max(antes * PRECO_TOLERANCIA, 0.05):
+        _relidos_gravar("preco", o.get("id"), {"preco": depois, "preco_antigo": novo.get("preco_antigo"),
+                                               "subiu": depois > antes}, RELIDO_VALE_H, agora)
         return False, f"preço mudou de R$ {antes:.2f} para R$ {depois:.2f}".replace(".", ",")
     return True, f"preço confere (R$ {depois:.2f})".replace(".", ",")
 
@@ -7333,7 +7415,7 @@ def mix_da_noite(fila: list[dict], agora: datetime | None = None, de: int = 18, 
 def fila_posts(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conferir_foto: bool = True,
                canal: str = "grupo") -> list[dict]:
     """10/11: a ordem final passa por mix_da_noite (18h–21h59, config "mix_noite"; sem a chave = ligado)."""
-    fila = _fila_posts_base(n, horas, so_com_link_curto, conferir_foto, canal)
+    fila = _base_sem_quarentena(n, horas, so_com_link_curto, conferir_foto, canal)
     try:  # 27/11: Doce Beleza fechada na Awin: nem cópia de referência nem oferta velha do estado dela sai (link morto)
         from vendas import doce_beleza_status
         if doce_beleza_status.fechada():
@@ -7355,7 +7437,7 @@ def fila_posts(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conf
                                                                                       microsecond=0)), teto, fracao, ped)
                 if falta > 0:
                     ids = {o.get("id") for o in fila}
-                    maior = _fila_posts_base(n + MIX_NOITE_RESERVA, horas, so_com_link_curto, conferir_foto, canal)
+                    maior = _base_sem_quarentena(n + MIX_NOITE_RESERVA, horas, so_com_link_curto, conferir_foto, canal)
                     fila = troca_por_baratas(fila, [o for o in maior if o.get("id") not in ids], falta, teto,
                                              lambda o: _protegida_no_mix(o, ped), _cabe_na_troca(_lojas_antes()))
                     trocadas = len({o.get("id") for o in fila} - ids)
@@ -7367,6 +7449,22 @@ def fila_posts(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conf
 
 
 MIX_NOITE_MAX_RODADA, MIX_NOITE_RESERVA = 10, 6
+
+
+def _base_sem_quarentena(n: int, horas: int, so_com_link_curto: bool, conferir_foto: bool, canal: str) -> list[dict]:
+    """14/12: `_fila_posts_base` sem a oferta de quarentena (preço que subiu na releitura, barrada na conferência),
+    lendo mais fundo para a rodada não sair curta."""
+    fila = _fila_posts_base(n, horas, so_com_link_curto, conferir_foto, canal)
+    r = sem_quarentena(fila)
+    if r is fila:
+        return fila
+    if len(r) < n:
+        try:
+            r = sem_quarentena(_fila_posts_base(n + (len(fila) - len(r)) + 4, horas, so_com_link_curto, conferir_foto,
+                                                canal))
+        except Exception:  # noqa: BLE001 — sem a leitura maior, vale a rodada mais curta
+            pass
+    return r[:n]
 
 
 def _barata(o: dict, teto: float) -> bool:
@@ -8612,6 +8710,45 @@ def preco_loja_site(p: dict, agora: datetime | None = None) -> str:
     return p.get("preco", "")
 
 
+LOJA_SHOPEE_ID = "254425847"   # Bella Lucce na Shopee (o mesmo de vendas.busca_shopee.LOJA)
+
+
+def _kits_shopee_site(cfg: dict, precos: dict | None = None, pecas: dict | None = None) -> list[dict]:
+    """14/12 08h30 (Claude; dona 09/12 "faça esses aí se tornarem campeão de vendas", 14/12 08h00 "Pode tudo"): os kits
+    da Shopee sem venda (fora da lista de afiliados, 0 impressão) não estavam no site; só os kits do ML entravam. Entram
+    os de config/midia.json → kits_shopee_site [{id, nome, capa}] que têm peça de verdade no Hermes, com o preço de hoje
+    (dados/loja/anuncios_shopee_api.jsonl, já com o desconto da loja). SÓ a vitrine do site: nunca o grupo (produto da
+    nossa loja é barrado lá de propósito), por isso fica fora do foco_loja. Sem preço ou sem peça, o kit não entra."""
+    kits = cfg.get("kits_shopee_site") or []
+    if not kits:
+        return []
+    if precos is None:
+        try:
+            ult = json.loads((config.DADOS / "loja" / "anuncios_shopee_api.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+            precos = {str(x["id"]): x for x in ult.get("itens") or [] if x.get("preco")}
+        except (OSError, ValueError, IndexError, KeyError):
+            precos = {}
+    if pecas is None:
+        try:
+            from vendas import impulso_ordem
+            pecas = impulso_ordem.carregar_estoques([str(k.get("id")) for k in kits])
+        except Exception:  # noqa: BLE001 — vitrine é secundária
+            pecas = {}
+    brl = lambda v: f"R$ {v:.2f}".replace(".", ",")  # noqa: E731
+    out = []
+    for k in kits:
+        i = str(k.get("id") or "")
+        p = precos.get(i)
+        if not (i and k.get("nome") and k.get("capa") and p and pecas.get(i, 0) > 0):
+            continue
+        por, de = float(p["preco"]), float(p.get("preco_antigo") or 0)
+        preco = f"{brl(por)} na Shopee (de {brl(de)})" if de > por else f"{brl(por)} (Shopee)"
+        out.append({"nome": k["nome"], "preco": preco,
+                    "links": {"Shopee": f"https://shopee.com.br/product/{LOJA_SHOPEE_ID}/{i}"},
+                    "foto": f"https://down-br.img.susercontent.com/file/{k['capa']}"})
+    return out
+
+
 def _publicar_loja(pasta, radar) -> None:
     """Faixa "Da nossa loja" do site: produtos da Bella Lucce COM estoque (config/midia.json + estoque do Hermes) →
     radar/config/loja.json + fotos reduzidas em loja/<sku>.jpg no repositório do site."""
@@ -8659,6 +8796,7 @@ def _publicar_loja(pasta, radar) -> None:
                 im.thumbnail((500, 500))
                 im.save(destino, quality=85)
             lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": shopee, "foto": f"loja/{sku}.jpg"})
+        lista += _kits_shopee_site(cfg)   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
         (radar / "config" / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
         return
     for sku, p in prods.items():
@@ -8697,6 +8835,8 @@ def _publicar_loja(pasta, radar) -> None:
             lista.insert(sum(1 for x in lista if x.get("_epoca")), {**item, "_epoca": True})
         else:
             lista.append(item)
+    if not ferias:   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
+        lista += _kits_shopee_site(cfg)
     lista = [{c: v for c, v in x.items() if c != "_epoca"} for x in lista]
     (radar / "config" / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
 
