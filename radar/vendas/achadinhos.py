@@ -4887,8 +4887,30 @@ TIPO_DIA = [(r"rel[óo]gio", "relógio"), (r"creatina", "creatina"), (r"\bwhey\b
 def tipo_repetivel(o: dict) -> str | None:
     """Tipo de produto que não pode se repetir muito no dia (04/10: a linha de beleza também — "cílios 900 vezes")."""
     t = o.get("titulo") or ""
+    # 14/12 (caixa do HERMES 12/12 13h50, conferidor: "shampoo 12:18 e 13:19"): o das 13h19 era "Shampoo 1000ml +
+    # Tratamento 1000ml + Brinde Mini Kit Perfect Serum"; o BRINDE dava o tipo "sérum" (vem antes na lista) e a trava
+    # do espaço entre tipos não via o shampoo. O brinde não é o produto: o tipo sai só do que vem antes dele.
+    antes_do_brinde = _BRINDE.split(t, 1)[0].strip()
+    if antes_do_brinde:
+        t = antes_do_brinde
     lista = TIPO_BELEZA if o.get("grupo") in LINHA_PRINCIPAL else TIPO_DIA
     return next((nome for rx, nome in lista if re.search(rx, t, re.I)), None)
+
+
+_BRINDE = re.compile(r"(?i)[\s+\-–|,(]*\b(?:brindes?|ganhe)\b")
+
+
+def tipos_do_post(o: dict) -> set[str]:
+    """14/12: tipos da oferta pelo título inteiro E pelo nome que sai no post (o conferidor e tipos_postados_hoje leem
+    o nome do post). Se um dos dois saiu há pouco, a trava pega."""
+    out = {tipo_repetivel(o)}
+    try:
+        tit = titulo_do_post(o)
+        if tit:
+            out.add(tipo_repetivel({**o, "titulo": tit}))
+    except Exception:  # noqa: BLE001 — sem o nome do post, fica o tipo do título inteiro
+        pass
+    return {t for t in out if t}
 
 
 # 04/10 (dona: "cílios postiços 900 vezes, tá muito repetitivo") — subtipos da beleza, no máx. TETO_TIPO por dia
@@ -4907,7 +4929,9 @@ TIPO_BELEZA = [(r"m[áa]scara (?:de |para )?c[íi]lios|r[íi]mel", "rímel"), (r
                (r"shampoo|condicionador", "shampoo"), (r"m[áa]scara (?:capilar|de hidrata)", "máscara capilar"),
                (r"body splash", "body splash"), (r"hidratante", "hidratante"),
                (r"[óo]leo|finalizador|leave", "finalizador"),
-               (r"secador|chapinha|prancha|escova (?:secadora|rotativa)|modelador|babyliss", "aparelho de cabelo"),
+               # 14/12: cacheador/ondulador não tinham tipo (12/12: chapinha 12:20 e cacheador 12:33 seguidos)
+               (r"secador|chapinha|prancha|escova (?:secadora|rotativa)|modelador|babyliss|cacheador|ondulador",
+                "aparelho de cabelo"),
                (r"body splash", "body splash"), (r"\btoucas?\b|bonnet", "touca"),  # 13/11: touca de cetim (Beto 10/10)
                (r"organizador", "organizador")]  # 13/11: organizador acrílico (Beto 06/10)
 TETO_TIPO = {"bolsa": 10, "sandália": 6, "pijama": 6}  # 09/10: +sandália/pijama
@@ -7250,10 +7274,10 @@ def tipo_cedo_demais(o: dict, ja: list[dict], recentes: set[str]) -> bool:
     legendas certos): trava FINAL da rodada, logo antes da legenda, para qualquer caminho que monte a fila. Tipo que
     saiu há menos de TIPO_ESPACO_H/2 h (`recentes`) ou já está na rodada (`ja`) não vai. Pedido da dona e o tema do
     dia passam, como no teto por tipo."""
-    t = tipo_repetivel(o)
+    tipos = tipos_do_post(o)  # 14/12: título inteiro e nome do post (antes só o título inteiro)
     # 17/11 (caixa do HERMES 12h50: "hidratante 11:05 e 12:21", os dois gravados pelo bombas.py): só o pedido que a
     # dona colou passa por cima do espaço entre tipos; bomba e referência (pedido_origem) seguem a regra
-    if not t or (o.get("pedido_dona") and not o.get("pedido_origem")):
+    if not tipos or (o.get("pedido_dona") and not o.get("pedido_origem")):
         return False
     try:
         from vendas import datas as _datas
@@ -7262,7 +7286,7 @@ def tipo_cedo_demais(o: dict, ja: list[dict], recentes: set[str]) -> bool:
             return False
     except Exception:  # noqa: BLE001
         pass
-    return t in recentes or any(tipo_repetivel(x) == t for x in ja)
+    return bool(tipos & set(recentes)) or any(tipos & tipos_do_post(x) for x in ja)
 
 
 def pedido_dela(o: dict) -> bool:
