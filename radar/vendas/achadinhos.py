@@ -4580,6 +4580,8 @@ def itens_do_foco(cfg: dict, foco: dict, so_shopee: bool = True) -> list[tuple[s
                 p["links"] = {c: u for c, u in (p.get("links") or {}).items() if "shopee" in u}
                 p["foto"] = p.get("foto_grupo") or p.get("foto")
                 p["preco"] = " · ".join(x for x in str(p.get("preco") or "").split(" · ") if "Shopee" in x)
+            if sid := _id_shopee(p):   # 14/12: guarda o id ANTES de trocar pelo link curto (que não tem id)
+                p["_shopee_id"] = sid
             if it.get("link"):  # link próprio do item (ex.: curto oficial da Shopee) no lugar do comprido
                 p["links"] = {"Shopee": it["link"]}
             ok = midia.tem_estoque(chave) if tem_itens else medido_pc.get(chave, True)
@@ -4596,6 +4598,8 @@ def itens_do_foco(cfg: dict, foco: dict, so_shopee: bool = True) -> list[tuple[s
             chave = f"item:{it['id']}"
             p = {k: it[k] for k in ("nome", "foto", "preco") if it.get(k)}
             p["links"] = {"Mercado Livre" if "mercadoli" in it["link"] else "Shopee": it["link"]}
+            if it.get("anuncio") and "Shopee" in p["links"]:   # 14/12: id do anúncio na Shopee (preço de hoje e estoque do anúncio)
+                p["_shopee_id"] = str(it["anuncio"])
             itens_est = _estoque_itens()
             ok = (all(any(i["sku"].startswith(pre) and i["qtd"] > 0 for i in itens_est) for pre in it.get("estoque") or [])
                   if tem_itens else medido_pc.get(chave, True))
@@ -8674,6 +8678,37 @@ def precos_ao_vivo(agora: datetime | None = None, arq: Path | None = None) -> di
         return {}
 
 
+def _id_shopee(p: dict) -> str | None:
+    """14/12 (vitrine com preço velho): id do anúncio da Shopee do produto. O foco troca o link comprido pelo CURTO
+    (s.shopee.com.br, sem id), então o preço de hoje nunca era achado e valia o "por" escrito à mão (batom R$ 18,90 com
+    o anúncio a R$ 16,99). `_shopee_id` (posto por itens_do_foco) vale antes; sem ele, o id do link comprido."""
+    if p.get("_shopee_id"):
+        return str(p["_shopee_id"])
+    m = _ITEM_SHOPEE.search(str((p.get("links") or {}).get("Shopee") or ""))
+    return m.group(1) if m else None
+
+
+def estoque_shopee_anuncios() -> dict[str, int]:
+    """{id do anúncio da Shopee: peças disponíveis} só dos anúncios ATIVOS gravados em estoque_anuncios. {} = sem dado
+    (ex.: no servidor): aí ninguém é dado como esgotado."""
+    try:
+        from vendas import estoque
+        out: dict[str, int] = {}
+        for a in estoque.anuncios():
+            if a["canal"] == "shopee" and a["ativo"]:
+                out[str(a["id_externo"])] = out.get(str(a["id_externo"]), 0) + int(a["disponivel"] or 0)
+        return out
+    except Exception:  # noqa: BLE001 — sem tabela/banco: sem dado
+        return {}
+
+
+def esgotado_na_vitrine(item_id: str | None, mapa: dict[str, int] | None = None) -> bool:
+    """14/12: anúncio que o Hermes conhece (estoque_anuncios) e está com 0 peça não aparece no site (Kit 3 Batons
+    esgotado aparecia). Sem registro do anúncio = sem opinião (vale a regra de antes)."""
+    mapa = estoque_shopee_anuncios() if mapa is None else mapa
+    return bool(item_id) and str(item_id) in mapa and mapa[str(item_id)] <= 0
+
+
 def _com_preco_ao_vivo(p: dict, pr: dict, agora: datetime) -> dict:
     """11/11 (Claude; 07/10 dona: "os preços da nossa lojinha no site tão desatualizados"): o "por" da configuração é
     escrito à mão e a Shopee muda o preço sem avisar (11/11 00h40: blush R$ 13,90 → R$ 13,30 e gloss gold R$ 16,90 →
@@ -8681,8 +8716,7 @@ def _com_preco_ao_vivo(p: dict, pr: dict, agora: datetime) -> dict:
     a Shopee e o preço lido continua ABAIXO do "de" (se não, fica o da configuração: não inventa promoção nem a tira)."""
     if pr.get("canal", "Shopee") != "Shopee":
         return pr
-    m = _ITEM_SHOPEE.search(str((p.get("links") or {}).get("Shopee") or ""))
-    vivo = precos_ao_vivo(agora).get(m.group(1)) if m else None
+    vivo = precos_ao_vivo(agora).get(_id_shopee(p) or "")
     if not vivo:
         return pr
     de, por = _as_valor(str(pr.get("de") or "")), _as_valor(str(pr.get("por") or ""))
@@ -8707,13 +8741,19 @@ def preco_loja_site(p: dict, agora: datetime | None = None) -> str:
     pr = promo_valendo(p, agora)
     if pr:
         return f"{pr['por']} na {pr.get('canal', 'Shopee')} (de {pr['de']})"
-    return p.get("preco", "")
+    texto = p.get("preco", "")
+    if p.get("_shopee_id"):   # 14/12: item do foco sem promoção (ex.: Kit 3 Batons) → preço de hoje da API no lugar do escrito à mão
+        vivo = precos_ao_vivo(agora).get(str(p["_shopee_id"]))
+        if vivo and re.search(r"R\$ ?\d", texto):
+            return re.sub(r"R\$ ?\d+(?:,\d{2})?", f"R$ {vivo:.2f}".replace(".", ","), texto, count=1)
+    return texto
 
 
 LOJA_SHOPEE_ID = "254425847"   # Bella Lucce na Shopee (o mesmo de vendas.busca_shopee.LOJA)
 
 
-def _kits_shopee_site(cfg: dict, precos: dict | None = None, pecas: dict | None = None) -> list[dict]:
+def _kits_shopee_site(cfg: dict, precos: dict | None = None, pecas: dict | None = None,
+                      anuncios: dict | None = None) -> list[dict]:
     """14/12 08h30 (Claude; dona 09/12 "faça esses aí se tornarem campeão de vendas", 14/12 08h00 "Pode tudo"): os kits
     da Shopee sem venda (fora da lista de afiliados, 0 impressão) não estavam no site; só os kits do ML entravam. Entram
     os de config/midia.json → kits_shopee_site [{id, nome, capa}] que têm peça de verdade no Hermes, com o preço de hoje
@@ -8735,11 +8775,13 @@ def _kits_shopee_site(cfg: dict, precos: dict | None = None, pecas: dict | None 
         except Exception:  # noqa: BLE001 — vitrine é secundária
             pecas = {}
     brl = lambda v: f"R$ {v:.2f}".replace(".", ",")  # noqa: E731
+    if anuncios is None:
+        anuncios = estoque_shopee_anuncios()
     out = []
     for k in kits:
         i = str(k.get("id") or "")
         p = precos.get(i)
-        if not (i and k.get("nome") and k.get("capa") and p and pecas.get(i, 0) > 0):
+        if not (i and k.get("nome") and k.get("capa") and p and pecas.get(i, 0) > 0) or esgotado_na_vitrine(i, anuncios):
             continue
         por, de = float(p["preco"]), float(p.get("preco_antigo") or 0)
         preco = f"{brl(por)} na Shopee (de {brl(de)})" if de > por else f"{brl(por)} (Shopee)"
@@ -8763,6 +8805,7 @@ def _publicar_loja(pasta, radar) -> None:
     # é o da Shopee). Em férias: só o link do NOSSO anúncio no ML e o preço do ML; sem anúncio no ML, o produto não entra;
     # o foco (ofertas da Shopee) fica fora, igual ao post da loja no grupo.
     ferias = bool(loja_ferias.em_ferias())
+    esgot = estoque_shopee_anuncios()   # 14/12: anúncio com 0 peça em estoque_anuncios não entra na vitrine
     if ferias:
         prods = {k: {**p, "links": ml, "promo": None,
                      "preco": " · ".join(x for x in str(p.get("preco") or "").split(" · ") if "ML" in x or "Mercado" in x)}
@@ -8771,7 +8814,7 @@ def _publicar_loja(pasta, radar) -> None:
     if not ferias and (foco := foco_loja(None, cfg)):  # 14/10 (dona disse SIM à Vitória): na janela do foco a vitrine mostra SÓ os itens dele
         vistos = set()
         for chave, p, ok in itens_do_foco(cfg, foco):
-            if not ok or chave in vistos:  # 27/10: item repetido no foco (mais vezes no grupo) aparece 1× só na vitrine
+            if not ok or chave in vistos or esgotado_na_vitrine(p.get("_shopee_id"), esgot):  # 27/10: item repetido no foco (mais vezes no grupo) aparece 1× só na vitrine
                 continue
             vistos.add(chave)
             foto = config.RAIZ / p["foto"]
@@ -8788,7 +8831,8 @@ def _publicar_loja(pasta, radar) -> None:
         for sku, p in prods.items():
             foto = config.RAIZ / p.get("foto", "")
             shopee = {c: u for c, u in (p.get("links") or {}).items() if "shopee" in u}
-            if sku in ja or not (promo_valendo(p) and shopee and foto.is_file() and midia.tem_estoque(sku)):
+            if sku in ja or not (promo_valendo(p) and shopee and foto.is_file() and midia.tem_estoque(sku)) \
+                    or esgotado_na_vitrine(_id_shopee({"links": shopee}), esgot):
                 continue
             destino = pasta / "loja" / f"{sku}.jpg"
             if not destino.exists() or destino.stat().st_mtime < foto.stat().st_mtime:
@@ -8796,12 +8840,12 @@ def _publicar_loja(pasta, radar) -> None:
                 im.thumbnail((500, 500))
                 im.save(destino, quality=85)
             lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": shopee, "foto": f"loja/{sku}.jpg"})
-        lista += _kits_shopee_site(cfg)   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
+        lista += _kits_shopee_site(cfg, anuncios=esgot)   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
         (radar / "config" / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
         return
     for sku, p in prods.items():
         foto = config.RAIZ / p.get("foto", "")
-        if not (p.get("links") and foto.is_file() and midia.tem_estoque(sku)):
+        if not (p.get("links") and foto.is_file() and midia.tem_estoque(sku)) or esgotado_na_vitrine(_id_shopee(p), esgot):
             continue
         destino = pasta / "loja" / f"{sku}.jpg"
         if not destino.exists() or destino.stat().st_mtime < foto.stat().st_mtime:
@@ -8836,7 +8880,7 @@ def _publicar_loja(pasta, radar) -> None:
         else:
             lista.append(item)
     if not ferias:   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
-        lista += _kits_shopee_site(cfg)
+        lista += _kits_shopee_site(cfg, anuncios=esgot)
     lista = [{c: v for c, v in x.items() if c != "_epoca"} for x in lista]
     (radar / "config" / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
 
