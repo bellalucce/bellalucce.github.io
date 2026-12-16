@@ -23,7 +23,7 @@ from pathlib import Path
 
 import httpx
 
-from vendas import config, db, ganchos
+from vendas import config, db, ganchos, gosto_dona
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                     "Chrome/131.0 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"}
@@ -799,7 +799,15 @@ def pontuar(o: dict) -> float:
     # 04/11 (dona: "comece a incluir roupas masculinas e acessórios"): masculino tem 3 vagas em 10 → sem penalidade
     p += 4 if re.search(r"feminin|mulher", titulo, re.I) else 0
     p += 10 if EM_ALTA.search(titulo) else 0               # 01/10 (dona): "mais promoção de coisas que estão em alta"
+    p += gosto_dona.pontos(o)                              # 15/12 (dona: "prefere pasta de dente a uma bolsa bonita?")
     return round(max(0.0, min(100.0, p)), 1)
+
+
+def chave_ordem_fila(o: dict, frente: set | frozenset = frozenset()) -> tuple:
+    """Ordem dentro de cada vaga da fila: 1º o que as referências postaram, 2º o GOSTO da dona (15/12: bolsa bonita antes
+    de pasta de dente; config/gosto_dona.json), 3º marca conhecida, 4º comissão maior, 5º mais R$ por venda."""
+    return (o["id"] not in frente, -gosto_dona.nivel(o), not marca_conhecida(o), -faixa_comissao(o),
+            -min(int(ganho_afiliado(o) // 15), 2))
 
 
 # 01/10 (dona: "quero mais promoção de coisas que estão em alta"): o que está viral em beleza no Brasil agora
@@ -3967,6 +3975,7 @@ def conferir_legenda(o: dict, texto: str, quando: str = "") -> list[str]:
     # colar saiu com "De" R$ 98,33 por R$ 23,60 (4,2×) — a fila aprova na coleta e o preço muda depois. Última trava,
     # para oferta de qualquer origem; o que a dona pediu à mão (pedido_dona) continua saindo.
     if (de_inflado(o) and not sinais_de(o).get("pedido_dona") and not o.get("pedido_dona")
+            and not (o.get("_copia") and not any(ln.startswith("De: ~") for ln in linhas))  # 15/12: cópia sai sem o "De"
             and (not quando or quando >= REGRA_DE_INFLADO_NO_POST_DESDE)):
         probs.append("'De' inflado (mais de 2× o 'Por')")
     # 08/10 (Rita, 5ª rodada seguida): post de oferta sem a linha "De:" riscada não vai (regra da dona) — última trava
@@ -3975,7 +3984,8 @@ def conferir_legenda(o: dict, texto: str, quando: str = "") -> list[str]:
         probs.append("sem preço 'De' no post")
     # 13/11 19h40: o "Só:" (sem "De") vale só para o achadinho barato e viral do nicho ou para o pedido da dona
     elif ("*Só:*" in (texto or "") and not any(ln.startswith("De: ~") for ln in linhas)
-          and not (achadinho_sem_promo(o) or sinais_de(o).get("pedido_dona") or o.get("pedido_dona"))
+          and not (achadinho_sem_promo(o) or sinais_de(o).get("pedido_dona") or o.get("pedido_dona")
+                   or o.get("_copia"))  # 15/12: cópia de referência sem "De" confiável sai como "Só:"
           and (not quando or quando >= REGRA_DE_NO_POST_DESDE)):
         probs.append("sem preço 'De' no post")
     # 08/10 (revisão): post com 2 links (💌 indique / 🎟️ cupons do dia) — o link do PRODUTO é o do "Compre aqui"; o do
@@ -4315,6 +4325,8 @@ def legenda_post(o: dict, n: int = 0, recentes: list[str] | None = None, marcar:
     # 13/11 19h40 (dona: "Só pq não está em promoção não quer dizer que NAO pode postar"): sem "De" na legenda o post
     # não promete desconto — preço como "Só:" e chamada de achadinho, nunca frase de promoção
     mostra_de = bool(o.get("preco_antigo") and de_confiavel(o) and float(o["preco_antigo"]) > float(o.get("preco") or 0))
+    if mostra_de and o.get("_copia") and de_inflado(o):  # 15/12: cópia de referência com "De" inflado sai sem o "De"
+        mostra_de = False
     if not mostra_de:
         por = por.replace("🗣️ *Por:*", "💰 *Só:*", 1)
         if GANCHO_DE_PROMO.search(gancho):
@@ -7818,15 +7830,14 @@ def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, co
         for f in filas.values():
             f.sort(key=lambda o: (o.get("score") or 0) + datas.bonus(o) + PONTOS_FAIXA_COMISSAO * faixa_comissao(o),
                    reverse=True)
-            f.sort(key=lambda o: not marca_conhecida(o))
+            f.sort(key=lambda o: (-gosto_dona.nivel(o), not marca_conhecida(o)))  # 15/12: gosto dela antes da marca
     else:
         # 13/10 (dona: "não vi CeraVe… nada de marca conhecida, só Océane e às vezes uma marca ou outra" — 827 das
         # 1.057 aprovadas não tinham marca conhecida e saíam misturadas): marca conhecida sai ANTES da sem marca;
         # dentro de cada lado, a comissão maior
         for f in filas.values():  # ordenação estável: dentro da mesma faixa vale a ordem de antes (pontuação)
             # 04/11: dentro da mesma faixa, quem rende mais R$ por venda (preço x %) sai antes (3 degraus: 30, 15)
-            f.sort(key=lambda o: (o["id"] not in frente, not marca_conhecida(o), -faixa_comissao(o),
-                                  -min(int(ganho_afiliado(o) // 15), 2)))
+            f.sort(key=lambda o: chave_ordem_fila(o, frente))  # 15/12: o gosto da dona entra depois das referências
     # 01/10 (Marcos): 1 lojista da Shopee fez 27% dos posts (todos com ~70% "de" fixo) → no máx. 1 por rodada
     por_vendedor = {vendedor(o): 1 for o in out if vendedor(o)}
     # 01/10 (Mila): com 3 por rodada, "1 por rodada" ainda deu 33% de um lojista → 1 por lojista a cada 10 posts
