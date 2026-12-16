@@ -4331,7 +4331,10 @@ def legenda_post(o: dict, n: int = 0, recentes: list[str] | None = None, marcar:
         por = por.replace("🗣️ *Por:*", "💰 *Só:*", 1)
         if GANCHO_DE_PROMO.search(gancho):
             gancho = GANCHOS_SEM_PROMO[(n + len(o.get("id") or "")) % len(GANCHOS_SEM_PROMO)]
-    linhas = [f"*{gancho}*", "", f"🛍️ {titulo_do_post(o)}"]
+    nome_post = titulo_do_post(o)
+    if pra_que_serve.precisa(o):  # 16/12 19h08: o nome também ganha as palavras-chave em português (pra pessoa pesquisar)
+        nome_post = pra_que_serve.nome_com_traducao(nome_post)
+    linhas = [f"*{gancho}*", "", f"🛍️ {nome_post}"]
     if oque := pra_que_serve.linha_do_post(o):  # 16/12: coreano/inglês diz em português o que é e pra que serve
         linhas.append(oque)
     linhas.append("")
