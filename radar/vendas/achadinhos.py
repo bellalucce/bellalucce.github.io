@@ -23,7 +23,7 @@ from pathlib import Path
 
 import httpx
 
-from vendas import config, db, ganchos, gosto_dona
+from vendas import config, db, ganchos, gosto_dona, pra_que_serve
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                     "Chrome/131.0 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"}
@@ -4331,7 +4331,10 @@ def legenda_post(o: dict, n: int = 0, recentes: list[str] | None = None, marcar:
         por = por.replace("🗣️ *Por:*", "💰 *Só:*", 1)
         if GANCHO_DE_PROMO.search(gancho):
             gancho = GANCHOS_SEM_PROMO[(n + len(o.get("id") or "")) % len(GANCHOS_SEM_PROMO)]
-    linhas = [f"*{gancho}*", "", f"🛍️ {titulo_do_post(o)}", ""]
+    linhas = [f"*{gancho}*", "", f"🛍️ {titulo_do_post(o)}"]
+    if oque := pra_que_serve.linha_do_post(o):  # 16/12: coreano/inglês diz em português o que é e pra que serve
+        linhas.append(oque)
+    linhas.append("")
     try:  # 04/11 (dona: "sempre vai pôr referência a Black, sempre"): esquenta e Black — topo no alto da legenda
         from vendas import black_friday
         if topo := black_friday.topo_da_legenda(None, n):
@@ -5314,7 +5317,10 @@ def barrada_na_hora(o: dict) -> bool:
             # 04/11 (dona: "comece a incluir roupas masculinas e acessórios"): o masculino DO PERFIL passa
             or (not no_perfil_masculino(o) and (eh_masculino(o) or fora_do_nicho_grupo(t)))
             or validade_na_foto(o) or titulo_sem_tipo(o)
-            or kit_salao_shopee(o) or titulo_com_defeito(o) or roupa_brega(o))
+            or kit_salao_shopee(o) or titulo_com_defeito(o) or roupa_brega(o)
+            # 16/12 19h08 (dona, Lilyeve Growturn: "vc precisa pesquisar e ver oq é, eu não entendi pra que serve"):
+            # coreano/tipo só em inglês sem a linha "o que é" em português não sai (fim da fila)
+            or pra_que_serve.falta(o))
 
 
 def roupa_brega(o: dict) -> bool:
