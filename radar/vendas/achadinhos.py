@@ -8997,8 +8997,12 @@ def publicar_site() -> str:
         (radar / sub).mkdir(parents=True, exist_ok=True)
     _copiar_sem_nome(Path(__file__), radar / "vendas" / "achadinhos.py")
     _copiar_sem_nome(Path(__file__).with_name("ganchos.py"), radar / "vendas" / "ganchos.py")  # achadinhos importa (30/09)
+    # 16/12: achadinhos passou a importar gosto_dona (15/12) e a nuvem não o recebia: o site ficou 4 h sem atualizar
+    _copiar_sem_nome(Path(__file__).with_name("gosto_dona.py"), radar / "vendas" / "gosto_dona.py")
+    if (config.CONFIG / "gosto_dona.json").exists():
+        shutil.copyfile(config.CONFIG / "gosto_dona.json", radar / "config" / "gosto_dona.json")
     shutil.copyfile(config.CONFIG / "achadinhos.json", radar / "config" / "achadinhos.json")
-    af = config.segredos().get("afiliados") or {}
+    af =config.segredos().get("afiliados") or {}
     publicos = {k: af[k] for k in ("amazon_tag", "magalu_loja", "ml_tool", "ml_etiqueta", "shopee_id") if k in af}
     (radar / "config" / "afiliados.json").write_text(json.dumps(publicos, indent=1), encoding="utf-8")
     # vai para a nuvem: TUDO do ML da última coleta + as aprovadas das outras lojas (a nuvem começa o banco do zero a cada

@@ -1,0 +1,32 @@
+{
+  "_ajuda": "Gosto da Iria na ORDEM da fila do grupo (15/12/2026 21h: 'vc prefere pasta de dente do que uma bolsa bonita dessa?'). Cada grupo tem 'peso' (+ sobe, - desce) e 'palavras' (regex sem acento obrigatório, maiúscula/minúscula tanto faz) que são buscadas no TÍTULO. O nível da oferta = maior peso positivo que bateu + menor peso negativo que bateu. Cada nível vale 'pontos_por_nivel' no score e decide a ordem dentro de cada vaga da fila. Só muda a ORDEM: quem barra (segurança, réplica, proibido) continua sendo o curador e os revisores. Para ela ajustar: mude o peso (0 desliga o grupo) ou acrescente palavras. 'ligado': false desliga tudo.",
+  "ligado": true,
+  "pontos_por_nivel": 6,
+  "grupos": [
+    {
+      "nome": "moda feminina bonita (bolsa, sapato, acessório, bijuteria, vestido)",
+      "peso": 3,
+      "palavras": "bolsa|bolsinha|mochila feminina|clutch|carteira feminina|tote|baguete|transversal|sapato|sand[áa]lia|scarpin|sapatilha|rasteirinha|mule\\b|\\bsalto\\b|bota feminina|t[êe]nis feminino|brinco|\\bcolar\\b|pulseira|\\banel\\b|argola|bijuteria|semijoia|\\bjoias?\\b|folheado|prata 925|rel[óo]gio feminino|[óo]culos de sol|len[çc]o|cinto feminino|chap[ée]u|vestido|saia\\b|blazer|alfaiataria|cetim|tric[ôo]|romantic crown|\\bcouro\\b"
+    },
+    {
+      "nome": "maquiagem, skincare, perfume e cabelo de marca desejada",
+      "peso": 2,
+      "palavras": "batom|gloss|lip ?oil|blush|iluminador|base l[íi]quida|corretivo|r[íi]mel|paleta de sombra|\\bsombra\\b|delineador|pó compacto|pó facial|primer|fixador de maquiagem|s[ée]rum|ácido hialur|vitamina c|niacinamida|retinol|protetor solar facial|hidratante facial|creme facial|m[áa]scara facial|skincare|perfume|eau de parfum|eau de toilette|body splash|body mist|colônia|lattafa|m[áa]scara capilar|leave-?in|[óo]leo capilar|k[ée]rastase|wella|olaplex|\\bmac\\b|rare beauty|\\bdior\\b|lanc[ôo]me|ysl|carolina herrera|bvlgari|giorgio armani|armani beauty|chanel|boticário|\\bnatura\\b|eudora|ruby rose|vult|maybelline|l.or[ée]al|cerave|la roche|vichy|eucerin|isdin|medicube|cosrx|anua|beauty of joseon|sol de janeiro|sallve|granado|payot|océane|oceane|vivai|boca rosa|wepink|quem disse,? berenice"
+    },
+    {
+      "nome": "casa bonita e decoração",
+      "peso": 1,
+      "palavras": "decora[çc][ãa]o|decorativ|vaso\\b|\\bquadro\\b|lumin[áa]ria|abajur|almofada|difusor|vela\\b|aromatizador|espelho|porta[- ]retrato|jogo de cama|len[çc]ol|toalha de mesa|mesa posta|centro de mesa|manta\\b|cesta org|bandeja|natalin|[áa]rvore de natal|enfeite de natal|guirlanda|pisca-pisca"
+    },
+    {
+      "nome": "utilitário sem apelo (higiene básica, limpeza, papel, pilha, ferramenta, farmácia)",
+      "peso": -3,
+      "palavras": "pasta de dente|creme dental|gel dental|escova de dente|fio dental|enxaguante bucal|irrigador oral|sab[ãa]o em p[óo]|sab[ãa]o l[íi]quido|sab[ãa]o em barra|detergente|desinfetante|amaciante|[áa]gua sanit[áa]ria|multiuso|papel higi[êe]nico|papel toalha|guardanapo|lenço umedecido|fralda|absorvente|pilha\\b|pilhas\\b|bateria\\b|carregador|cabo usb|l[âa]mpada|fita isolante|ferramenta|furadeira|chave de fenda|alicate|martelo|parafuso|trena|extens[ãa]o el[ée]trica|ventilador de teto|torneira|chuveiro|cola instant|saco de lixo|esponja de a[çc]o|vassoura|rodo\\b|balde|ra[çc][ãa]o|areia sanit[áa]ria|whey|creatina|suplemento|vitamina em c[áa]psula|ibuprofeno|dipirona|term[ôo]metro|oxim[ée]tro|tens[ãa]metro"
+    },
+    {
+      "nome": "item masculino genérico (perfume masculino fica neutro; cota de 3 em 10 não muda)",
+      "peso": -2,
+      "palavras": "cueca|boxer|barbear|barbeador|aparador de pelos|p[óo]s[- ]barba|bermuda masculina|camiseta masculina|camisa masculina|cal[çc]a masculina|meia masculina|carteira masculina|cinto masculino|\\bhomem\\b|masculin[oa]|for men|pour homme|\\bmen\\b"
+    }
+  ]
+}
