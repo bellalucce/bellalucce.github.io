@@ -7666,7 +7666,9 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
                                        # 19/11 15h08: no modo cópia esta trava é a que fica, e não tinha a 2ª vaga
                                        dobrar=cota_lojas.muito_atrasadas() if canal == "grupo" else None,
                                        # 27/11: loja sumida há 6 h+ (o ML na Black) fura também a meta
-                                       sumidas_longas=cota_lojas.sumidas(canal) if canal == "grupo" else None)
+                                       sumidas_longas=cota_lojas.sumidas(canal) if canal == "grupo" else None,
+                                       # 17/12: a maioria da rodada (n ≥ 2) fica com as cópias das referências
+                                       copias_minimas=(n + 1) // 2 if n >= 2 else 0)
     except Exception as e:  # noqa: BLE001 — a trava nunca derruba a rodada
         print(f"trava de lojas (modo cópia): {type(e).__name__}: {str(e)[:120]}")
     return out
