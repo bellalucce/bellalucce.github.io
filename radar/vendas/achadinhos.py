@@ -3268,13 +3268,14 @@ def kits_amigo_secreto(pasta=None, agora: datetime | None = None) -> list[dict]:
         return _as_fotos(kits, pasta)
     # 24/11 11h35 (Claude; dona 11h28 "volta tudo jogando pra Shopee"): com a Shopee vendendo, os itens da Shopee vão na
     # frente e os kits de amigo secreto do ML entram depois dos kits da Shopee (cada anúncio com o seu estoque)
+    esg = esgotados_na_shopee(agora)  # 10/11: anúncio esgotado na Shopee não vai para o site
     if foco := foco_loja(agora, cfg):  # itens do foco já trazem o link CURTO oficial da Shopee
         for chave, p, ok in itens_do_foco(cfg, foco):
-            if ok:
+            # 18/12: o foco também respeita o esgotado (kit esgotado continuava na lista do amigo secreto)
+            if ok and not esgotado_na_shopee(p.get("links") or {}, esg):
                 link = next((u for u in (p.get("links") or {}).values() if "shopee" in u), "")
                 preco = preco_loja_site(prods[chave], agora) if chave in prods else str(p.get("preco") or "")
                 por(chave, p.get("nome", chave), preco, link, p.get("foto", ""), chave.startswith("item:"))
-    esg = esgotados_na_shopee(agora)  # 10/11: anúncio esgotado na Shopee não vai para o site
     for k in cfg.get("kits_grupo") or []:  # kit do Leve Mais por Menos com anúncio e preço próprios
         if (k.get("ativo") and k.get("preco") and tem(k.get("estoque") or [])
                 and not esgotado_na_shopee(k.get("links") or {}, esg)):
