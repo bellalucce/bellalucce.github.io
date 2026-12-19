@@ -4943,6 +4943,8 @@ TIPO_DIA = [(r"rel[óo]gio", "relógio"), (r"creatina", "creatina"), (r"\bwhey\b
             (r"macac[ãa]o|macaquinho", "macacão"), (r"blazer|colete|cardig", "blazer"), (r"\bconjunto", "conjunto")]
 
 
+# 19/12 (caixa do HERMES 17/12 19h50: "protetor 18:04 e 19:34"): o da Shopee se chamava "...Dark Spot Sunscreen" no banco e
+# a legenda dizia "Protetor solar"; sem "sunscreen" na lista o candidato ficava sem tipo e a trava de 2 h não via o protetor das 18h04.
 def tipo_repetivel(o: dict) -> str | None:
     """Tipo de produto que não pode se repetir muito no dia (04/10: a linha de beleza também — "cílios 900 vezes")."""
     t = o.get("titulo") or ""
@@ -4978,7 +4980,7 @@ TIPO_BELEZA = [(r"m[áa]scara (?:de |para )?c[íi]lios|r[íi]mel", "rímel"), (r
                (r"pinc[ée]is|pincel", "pincel"), (r"esponja", "esponja"), (r"delineador", "delineador"),
                (r"l[áa]pis", "lápis"), (r"batom", "batom"), (r"gloss|lip ?oil|lip ?tint|tinta labial", "boca"),
                (r"corretivo", "corretivo"), (r"\bbase\b", "base"), (r"\bp[óo]\b", "pó"), (r"blush", "blush"),
-               (r"paleta", "paleta"), (r"s[ée]rum", "sérum"), (r"protetor solar|fps ?\d", "protetor"),
+               (r"paleta", "paleta"), (r"s[ée]rum", "sérum"), (r"protetor solar|sunscreen|sunblock|bloqueador solar|[fs]ps ?\d", "protetor"),
                (r"primer", "primer"),  # 13/11 18h12: primer e limpeza facial não tinham tipo (2 primers no dia)
                (r"(?:gel|espuma|[óo]leo|loç[ãa]o) de limpeza|limpeza facial|cleanser|demaquilante|[áa]gua micelar",
                 "limpeza facial"),
