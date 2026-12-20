@@ -9013,6 +9013,9 @@ def publicar_site() -> str:
     _copiar_sem_nome(Path(__file__).with_name("ganchos.py"), radar / "vendas" / "ganchos.py")  # achadinhos importa (30/09)
     # 16/12: achadinhos passou a importar gosto_dona (15/12) e a nuvem não o recebia: o site ficou 4 h sem atualizar
     _copiar_sem_nome(Path(__file__).with_name("gosto_dona.py"), radar / "vendas" / "gosto_dona.py")
+    # 19/12: achadinhos importa pra_que_serve (16/12) e a nuvem não o recebia (mesmo erro do gosto_dona)
+    _copiar_sem_nome(Path(__file__).with_name("pra_que_serve.py"), radar / "vendas" / "pra_que_serve.py")
+    _copiar_sem_nome(Path(__file__).with_name("traducao_nome.json"), radar / "vendas" / "traducao_nome.json")  # dicionário que viaja com o código
     if (config.CONFIG / "gosto_dona.json").exists():
         shutil.copyfile(config.CONFIG / "gosto_dona.json", radar / "config" / "gosto_dona.json")
     shutil.copyfile(config.CONFIG / "achadinhos.json", radar / "config" / "achadinhos.json")

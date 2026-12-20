@@ -1,0 +1,59 @@
+{
+  "_nota": "16/12 19h08 (dona): 'Nem que seja só traduzir uma parte do nome / PEPTÍDEO ALGUMA COISA / pra pessoa saber o que pesquisar'. Dicionário fixo das palavras comuns de produto coreano/em inglês (vendas/pra_que_serve.py: nome_com_traducao). Só o que não está aqui vai ao modelo local. Chave em minúsculas; frase de mais palavras vence a de menos.",
+  "tipo": {
+    "ampoule": "ampola", "ampoules": "ampolas", "serum": "sérum", "toner": "tônico", "essence": "essência",
+    "emulsion": "emulsão", "cream": "creme", "gel cream": "gel-creme", "gel": "gel", "lotion": "loção",
+    "cleanser": "limpador facial", "cleansing foam": "espuma de limpeza", "foam cleanser": "espuma de limpeza",
+    "cleansing oil": "óleo de limpeza", "cleansing balm": "bálsamo de limpeza", "cleansing water": "água de limpeza",
+    "micellar water": "água micelar", "cleansing milk": "leite de limpeza", "face wash": "sabonete facial",
+    "sunscreen": "protetor solar", "sun cream": "protetor solar", "suncream": "protetor solar",
+    "sun screen": "protetor solar", "sun stick": "protetor solar em bastão", "sun serum": "protetor solar em sérum",
+    "sun essence": "protetor solar em essência", "sun gel": "protetor solar em gel", "sun milk": "protetor solar em leite",
+    "sheet mask": "máscara de tecido", "mask pack": "máscara", "mask": "máscara", "sleeping mask": "máscara de dormir",
+    "pad": "disco", "pads": "discos", "toner pad": "disco com tônico", "toner pads": "discos com tônico",
+    "patch": "adesivo", "patches": "adesivos", "pimple patch": "adesivo para espinhas", "eye patch": "adesivo para os olhos",
+    "mist": "bruma", "booster": "booster (reforço)", "peeling": "peeling", "exfoliator": "esfoliante", "scrub": "esfoliante",
+    "shampoo": "shampoo", "conditioner": "condicionador", "treatment": "tratamento", "hair oil": "óleo capilar",
+    "oil": "óleo", "balm": "bálsamo", "lip balm": "bálsamo labial", "lip tint": "tinta labial", "lip gloss": "gloss labial",
+    "lip oil": "óleo labial", "lip mask": "máscara labial", "lip stick": "batom", "lipstick": "batom", "tint": "tinta",
+    "cushion": "base cushion", "bb cream": "BB cream (base com cuidado)", "cc cream": "CC cream (base com cuidado)",
+    "eye cream": "creme para os olhos", "hand cream": "creme para as mãos", "body lotion": "loção corporal",
+    "body wash": "sabonete corporal", "ampoule serum": "sérum em ampola", "kit": "kit", "set": "kit", "duo": "duo",
+    "trio": "trio", "stick": "bastão", "powder": "pó", "spray": "spray", "soap": "sabonete", "wash": "sabonete"
+  },
+  "adjetivo": {
+    "hydrating": "hidratante", "moisturizing": "hidratante", "moisture": "hidratante", "soothing": "calmante",
+    "calming": "calmante", "gentle": "suave", "mild": "suave", "waterproof": "à prova d'água"
+  },
+  "ingrediente": {
+    "caffeine": "cafeína", "peptide": "peptídeo", "peptides": "peptídeos", "snail mucin": "mucina de caracol",
+    "snail": "caracol", "mucin": "mucina", "cica": "centella", "centella": "centella", "centella asiatica": "centella asiática",
+    "ceramide": "ceramida", "ceramides": "ceramidas", "niacinamide": "niacinamida", "hyaluronic acid": "ácido hialurônico",
+    "hyaluronic": "ácido hialurônico", "retinol": "retinol", "retinal": "retinal", "bakuchiol": "bakuchiol",
+    "collagen": "colágeno", "vitamin c": "vitamina C", "vitamin e": "vitamina E", "vitamin b5": "vitamina B5",
+    "panthenol": "pantenol", "salicylic acid": "ácido salicílico", "bha": "BHA (ácido salicílico)", "aha": "AHA (ácidos de frutas)",
+    "glycolic acid": "ácido glicólico", "lactic acid": "ácido lático", "azelaic acid": "ácido azelaico",
+    "tranexamic acid": "ácido tranexâmico", "arbutin": "arbutina", "rice": "arroz", "green tea": "chá verde",
+    "tea tree": "melaleuca", "propolis": "própolis", "honey": "mel", "mugwort": "artemísia", "ginseng": "ginseng",
+    "red ginseng": "ginseng vermelho", "aloe": "aloe vera", "aloe vera": "aloe vera", "heartleaf": "houttuynia (folha-coração)",
+    "houttuynia": "houttuynia", "madecassoside": "madecassosídeo", "birch juice": "seiva de bétula", "birch": "bétula",
+    "black bean": "feijão preto", "fermented": "fermentado", "probiotics": "probióticos", "biotin": "biotina",
+    "keratin": "queratina", "argan": "argan", "rosemary": "alecrim", "ginger": "gengibre", "mandelic acid": "ácido mandélico",
+    "squalane": "esqualano", "shea butter": "manteiga de karité", "jojoba": "jojoba", "rose": "rosa", "lavender": "lavanda",
+    "vitamin": "vitamina", "spf": "FPS", "glutathione": "glutationa", "pdrn": "PDRN (fragmentos de DNA de salmão)",
+    "tranexamic": "ácido tranexâmico", "cacao": "cacau", "coffee": "café", "oat": "aveia", "oats": "aveia",
+    "soybean": "soja", "mushroom": "cogumelo", "lemon": "limão", "orange": "laranja", "tomato": "tomate",
+    "cucumber": "pepino", "collagen peptide": "peptídeo de colágeno", "hyaluron": "ácido hialurônico", "cica balm": "centella"
+  },
+  "alvo": {
+    "scalp": "o couro cabeludo", "hair": "o cabelo", "face": "o rosto", "facial": "o rosto", "body": "o corpo",
+    "eye": "os olhos", "lip": "os lábios", "skin": "a pele", "hand": "as mãos", "foot": "os pés", "acne": "pele com acne",
+    "pore": "os poros", "pores": "os poros", "sensitive skin": "pele sensível", "oily skin": "pele oleosa", "dry skin": "pele seca"
+  },
+  "forma": {
+    "brush": "escovinha", "roller": "rolinho", "applicator": "aplicador", "pump": "pump (bomba)", "refill": "refil",
+    "dropper": "conta-gotas", "roll-on": "roll-on"
+  },
+  "ignorar": ["pink", "power", "advanced", "glow", "intensive", "premium", "special", "plus", "pure", "natural", "super", "ultra", "deep", "daily", "light", "relief", "the", "and", "for", "with", "of", "a", "an", "korea", "korean", "k-beauty", "kbeauty", "official", "original",
+              "new", "made", "in", "by", "ml", "oz", "&", "+", "-", "–", "/", "|", "x"]
+}
