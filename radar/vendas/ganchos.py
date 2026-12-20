@@ -402,6 +402,22 @@ def dupe(titulo: str) -> list[str]:
             and all(re.search(p, titulo or "", re.I) for t, p in tipos.items() if t in f)]
 
 
+# 20/12 (Gustavo: "os anúncios do grupo estão horríveis"): o modelo local (qwen2.5:7b, legendas_ref de 14 a 18/12)
+# encheu ganchos_extra.json com frases que levam o NOME da lista («UNIVERSAL, SEMPRE ÚTIL 🧵», «UNIVERSAL - A AMIGA
+# CERTA»), duas frases coladas com "|" e palavras erradas («FROIDO», «DOLENÇA», «VEDER»); 7 dos 37 posts de 20/12 usaram
+# frase dessa lista. Elas ficam no arquivo, mas não entram no giro.
+_ROTULO_NA_FRASE = re.compile(r"(?i)\b(?:UNIVERSAL|REPERT[ÓO]RIO|GANCHO|LEGENDA|CATEGORIA|SUBTIPO)\b")
+
+
+def frase_extra_ruim(f: str) -> bool:
+    """Frase escrita pelo modelo local que não pode ir ao post (rótulo interno, '|', palavra errada)."""
+    try:
+        from vendas import qualidade_post
+        return bool(qualidade_post.problemas_gancho(f))
+    except Exception:  # noqa: BLE001 — sem o módulo (radar do site): só o rótulo e o "|"
+        return bool(_ROTULO_NA_FRASE.search(f or "") or "|" in (f or ""))
+
+
 def _carregar_extra() -> int:
     try:
         import json
@@ -420,6 +436,8 @@ def _carregar_extra() -> int:
                 continue  # 06/10 (Beto): frase universal vai até em oferta sem preço De — desconto só no OFF
             if tipo == "UNIVERSAL" and isinstance(f, str) and UNIVERSAL_COM_PRODUTO.search(f):
                 continue  # 12/12: «COBERTOR PARA TODO TEMPO» saía em gel, aspirador e chapa (a frase fica no arquivo)
+            if isinstance(f, str) and frase_extra_ruim(f):
+                continue  # 20/12: «UNIVERSAL, SEMPRE ÚTIL», «QUENTINHO E FROIDO»… (a frase fica no arquivo)
             if isinstance(f, str) and f not in lista and frase_ok(f, tipo):
                 lista.append(f)
                 n += 1

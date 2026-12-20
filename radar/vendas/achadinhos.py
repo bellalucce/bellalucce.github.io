@@ -4016,6 +4016,15 @@ def conferir_legenda(o: dict, texto: str, quando: str = "") -> list[str]:
                 and not re.match(r"(?i)^O Botic[áa]rio\b", t))  # 10/11: "O Boticário" é o nome da marca, não artigo de frase
             or (t.endswith(".") and len(t.split()) > 8)):
         probs.append("título parece frase traduzida, não nome de produto")
+    # 20/12 20h24 (Gustavo: "os anúncios do grupo estão horríveis, perdeu o padrão"): nota de qualidade do post pronto
+    # (gancho, nome, De/Por, link curto, foto); abaixo da mínima não sai. Import aqui dentro: o radar do site não leva
+    # o módulo (achadinhos importa gosto_dona no topo e o site ficou 4 h parado em 16/12). Vale também para a cópia.
+    try:
+        from vendas import qualidade_post
+        if (p := qualidade_post.problema(o, texto, quando)):
+            probs.append(p)
+    except ImportError:
+        pass
     return probs
 
 
