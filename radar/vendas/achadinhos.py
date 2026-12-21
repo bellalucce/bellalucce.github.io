@@ -7428,7 +7428,11 @@ def tipo_cedo_demais(o: dict, ja: list[dict], recentes: set[str]) -> bool:
     """16/11 20h (Claude; caixa do HERMES 10h50, conferidor: "shampoo 09:03 e 10:03" no servidor, com o banco e as
     legendas certos): trava FINAL da rodada, logo antes da legenda, para qualquer caminho que monte a fila. Tipo que
     saiu há menos de TIPO_ESPACO_H/2 h (`recentes`) ou já está na rodada (`ja`) não vai. Pedido da dona e o tema do
-    dia passam, como no teto por tipo."""
+    dia passam, como no teto por tipo.
+    21/12 19h55 (dona: "copia tudo"): a cópia da referência não tem limite por tipo; repetir o mesmo produto segue
+    barrado em copias_prontas/ja_saiu."""
+    if o.get("_copia"):
+        return False
     tipos = tipos_do_post(o)  # 14/12: título inteiro e nome do post (antes só o título inteiro)
     # 17/11 (caixa do HERMES 12h50: "hidratante 11:05 e 12:21", os dois gravados pelo bombas.py): só o pedido que a
     # dona colou passa por cima do espaço entre tipos; bomba e referência (pedido_origem) seguem a regra
@@ -7648,7 +7652,8 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
     recentes = tipos_recentes()
 
     def tipo_cabe(o: dict) -> bool:
-        return not tipo_na_rodada(o, out) and (tipo_repetivel(o) or "") not in recentes
+        # 21/12 (dona: "copia tudo"): a cópia da referência não espera vez por tipo
+        return bool(o.get("_copia")) or (not tipo_na_rodada(o, out) and (tipo_repetivel(o) or "") not in recentes)
     for o in copias:
         if len(out) >= n:
             break
@@ -7672,8 +7677,9 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
                   + [o for o in normal if o["id"] not in ids and all(o["id"] != c["id"] for c in copias)])
         out = cota_lojas.trava_na_fila(out, restos, n, cota_lojas.posts_24h(),
                                        lambda o, atual: (bool(dentro_do_teto_dia([o])) and bool(foto_ok(o))
-                                                         and not tipo_na_rodada(o, [x for x in atual if x is not o])
-                                                         and (tipo_repetivel(o) or "") not in recentes),
+                                                         and (bool(o.get("_copia")) or (
+                                                             not tipo_na_rodada(o, [x for x in atual if x is not o])
+                                                             and (tipo_repetivel(o) or "") not in recentes))),
                                        atrasadas=cota_lojas.atrasadas(canal),
                                        # 19/11 15h08: no modo cópia esta trava é a que fica, e não tinha a 2ª vaga
                                        dobrar=cota_lojas.muito_atrasadas() if canal == "grupo" else None,
