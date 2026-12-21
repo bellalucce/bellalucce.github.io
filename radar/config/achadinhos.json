@@ -71,22 +71,27 @@
     "resumo_hora": "20:00",
     "resumo_qtd": 5,
     "cotas_hora": {
-      "8": 1,
-      "9": 3,
+      "8": 2,
+      "9": 2,
       "10": 1,
       "11": 3,
-      "12": 4,
+      "12": 3,
       "13": 3,
-      "14": 1,
+      "14": 3,
       "15": 4,
-      "16": 1,
+      "16": 3,
       "17": 3,
       "18": 4,
-      "19": 5,
-      "20": 5,
-      "21": 5
+      "19": 4,
+      "20": 4,
+      "21": 4
     },
-    "teto_hora": 6,
+    "teto_hora": 4,
+    "espalhar_2012": {
+      "quem": "20/12 22h20 Gustavo (dono): 'é pra atingir a meta… dar seus pulos'. Mesmo total do dia (43 ofertas, mix e mínimo de 10 Magalu + 10 Amazon intactos), só espalhado: pico de 5 por hora às 19-21h (saídas logo depois de hora com 4+ ofertas) virou no máximo 4 (a noite segue a mais forte: 16 de 43; a manhã das 8-10h segue com 5, estudo de 10/11); as horas de 1 oferta à tarde (14h, 16h) recebem o que saiu da noite; teto_hora 6 -> 4. Voltar = copiar antes_cotas_hora e antes_teto_hora (cópia: config/achadinhos.json.antes_atingir_2012).",
+      "antes_cotas_hora": {"8": 1, "9": 3, "10": 1, "11": 3, "12": 4, "13": 3, "14": 1, "15": 4, "16": 1, "17": 3, "18": 4, "19": 5, "20": 5, "21": 5},
+      "antes_teto_hora": 6
+    },
     "espalhar_na_hora": true,
     "teto_rodada": 4,
     "teste_menos_posts": {
