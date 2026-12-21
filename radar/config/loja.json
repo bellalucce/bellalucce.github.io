@@ -24,12 +24,28 @@
   "foto": "loja/gloss_ursinho.jpg"
  },
  {
+  "nome": "Batom Mágico Lua & Neve (muda de cor)",
+  "preco": "R$ 16,61 na Mercado Livre (de R$ 18,60)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23394645090"
+  },
+  "foto": "loja/batom_magico.jpg"
+ },
+ {
   "nome": "Gloss Mágico Febella com partículas douradas",
   "preco": "R$ 19,25 na Shopee (de R$ 25,00)",
   "links": {
    "Shopee": "https://shopee.com.br/product/254425847/58250636573"
   },
   "foto": "loja/gloss_gold.jpg"
+ },
+ {
+  "nome": "Blush Vivai UniBlush",
+  "preco": "R$ 13,20 na Mercado Livre (de R$ 14,90)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23893980551"
+  },
+  "foto": "loja/blush.jpg"
  },
  {
   "nome": "Pó Compacto Matte Max Love",
