@@ -38,6 +38,14 @@
   ],
   "copiar_referencias": {
     "ligado": true,
+    "fiel": {
+      "ligado": true,
+      "grupos": ["Clube Delas Promo"],
+      "atraso_min": 60,
+      "tolerancia_min": 40,
+      "max_rodada": 6,
+      "quem": "dona 21/12 13h25 (voz): 'copia de um grupo, copia tudo. Só muda o nosso link'. Clube Delas: o mais variado (casa, moda, beleza, perfume, eletrônico) e com Mercado Livre, Amazon e Shopee. Só barra link/preço/réplica/adulto (vendas/copia_fiel.py)"
+    },
     "quem": "dona 05/11 21h55: copiar a maioria das ofertas das referências, só trocando pelo nosso link, até ela gostar. Dona 15/11 12h06: \"As postagens no grupo de hoje eu gostei bastante, siga isso de olhar nos grupos e copiar as promoções\" = fica ligado, sem prazo"
   },
   "horario": [
