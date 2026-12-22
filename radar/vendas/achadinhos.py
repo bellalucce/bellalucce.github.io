@@ -6897,6 +6897,15 @@ MARCA_DIA_MAX, MARCA_INTERVALO_H = 2, 4
 MARCA_APELIDO = {"gama": "gamaitaly"}
 
 
+# 22/12: "vichy" também é o xadrez miúdo de tecido ("Soludos Vichy" não é a marca de dermocosmético)
+_VICHY_ESTAMPA = re.compile(r"(?i)\b(soludos|al[pr]argatas?|sand[áa]lias?|sapat\w*|vestidos?|xadrez|estampa\w*)\b")
+
+
+def vichy_de_estampa(marca: str, titulo: str) -> bool:
+    """O "vichy" achado neste título é a estampa, não a marca?"""
+    return _sem_acento(marca).strip() == "vichy" and bool(_VICHY_ESTAMPA.search(titulo or ""))
+
+
 def marca_do_post(titulo: str) -> str | None:
     """A marca reconhecida do título, normalizada ("o boticário" e "boticario" = "boticario"), ou None. Junta as listas
     do código e as do config/marcas_conhecidas.json; marca da lista "nunca" não conta."""
@@ -6911,12 +6920,13 @@ def marca_do_post(titulo: str) -> str | None:
         for m in rx.finditer(t):
             antes = t[m.start() - 1] if m.start() else " "
             depois = t[m.end()] if m.end() < len(t) else " "
-            if not antes.isalnum() and not depois.isalnum() and _sem_acento(m.group(0)).strip() not in nunca:
+            if (not antes.isalnum() and not depois.isalnum() and _sem_acento(m.group(0)).strip() not in nunca
+                    and not vichy_de_estampa(m.group(0), t)):
                 return chave(m.group(0))
     s = _sem_acento(t)
     for rx in (ls["contratipo_perfume"], ls["populares"], ls["crescendo"]):
         for m in (rx.finditer(s) if rx else ()):
-            if m.group(0).strip() not in nunca:
+            if m.group(0).strip() not in nunca and not vichy_de_estampa(m.group(0), t):
                 return chave(m.group(0))
     return None
 
@@ -7550,6 +7560,10 @@ def tipo_cedo_demais(o: dict, ja: list[dict], recentes: set[str]) -> bool:
     barrado em copias_prontas/ja_saiu."""
     if o.get("_copia"):
         return False
+    # 22/12: a mesma marca 2× na rodada também não, por nenhum caminho (completar, link comum, encaminhável); vale até
+    # para o título sem tipo reconhecido
+    if marca_na_rodada(o, ja):
+        return True
     tipos = tipos_do_post(o)  # 14/12: título inteiro e nome do post (antes só o título inteiro)
     # 17/11 (caixa do HERMES 12h50: "hidratante 11:05 e 12:21", os dois gravados pelo bombas.py): só o pedido que a
     # dona colou passa por cima do espaço entre tipos; bomba e referência (pedido_origem) seguem a regra
@@ -7584,9 +7598,10 @@ def tipo_na_rodada(o: dict, out: list[dict]) -> bool:
 
 def marca_na_rodada(o: dict, out: list[dict]) -> bool:
     """22/12 (rodada das 14h: 2 Wella da Amazon às 14h04 e 14h05): variar_marcas segura a marca que JÁ saiu (2 por dia, 4 h
-    entre uma e outra), mas duas da mesma marca na mesma rodada passavam. A linha própria (FONTES_SO_BELEZA), o que a
-    dona pediu e a cópia da referência ("copia tudo", 21/12) seguem as regras delas."""
-    if o.get("fonte") in FONTES_SO_BELEZA or o.get("_copia") or o.get("pedido_dona"):
+    entre uma e outra), mas duas da mesma marca na mesma rodada passavam. A linha própria (FONTES_SO_BELEZA), o link
+    que a DONA mandou (`pedido_dela`; bomba, referência e relâmpago gravam origem e seguem a regra) e a cópia da
+    referência ("copia tudo", 21/12) seguem as regras delas."""
+    if o.get("fonte") in FONTES_SO_BELEZA or o.get("_copia") or pedido_dela(o):
         return False
     m = marca_do_post(o.get("titulo") or "") if out else None
     return bool(m) and any(x.get("fonte") not in FONTES_SO_BELEZA and marca_do_post(x.get("titulo") or "") == m for x in out)
@@ -8672,13 +8687,14 @@ def _tem_marca(t: str, ls: dict) -> bool:
     nunca = ls["nunca"]
     s = _sem_acento(t)
     for rx in (ls["populares"], ls["crescendo"]):
-        if rx and any(m.group(0).strip() not in nunca for m in rx.finditer(s)):
+        if rx and any(m.group(0).strip() not in nunca and not vichy_de_estampa(m.group(0), t) for m in rx.finditer(s)):
             return True
     for rx in (MARCAS, DERMO, MARCAS_SKINCARE, LUXO, MARCA_EXTRA, MARCAS_POPULARES, _FAIXA_MARCA):
         for m in rx.finditer(t):
             antes = t[m.start() - 1] if m.start() else " "
             depois = t[m.end()] if m.end() < len(t) else " "
-            if not antes.isalnum() and not depois.isalnum() and _sem_acento(m.group(0)).strip() not in nunca:
+            if (not antes.isalnum() and not depois.isalnum() and _sem_acento(m.group(0)).strip() not in nunca
+                    and not vichy_de_estampa(m.group(0), t)):
                 return True
     return False
 
