@@ -2658,6 +2658,31 @@ def _faixa_nossa_loja(e, slug: str = "") -> str:
             f'<div class="trilho">{"".join(itens)}</div></section>\n')
 
 
+# 22/12 (vendas10b): a página de produto esgotado fica no ar (o pin já publicado não pode cair em "não encontrada").
+# vendas/pinterest_postar.py lê esta marca na cópia que vai ao site antes de mandar o pin para a página do produto.
+PAGINA_ESGOTADO_FICA = True
+
+
+def _gravar_loja(radar, lista: list[dict], em_casa=None) -> None:
+    """loja.json (o que está à venda) + loja_acabou.json (o que já teve página e saiu da vitrine). `em_casa(nome)` = True
+    quando o produto só saiu da vitrine, mas ainda tem peça (janela do foco): a página não diz que acabou."""
+    pasta = radar / "config"
+    ler = lambda n: json.loads((pasta / n).read_text(encoding="utf-8")) if (pasta / n).exists() else []  # noqa: E731
+    try:
+        antes, acabou = ler("loja.json"), ler("loja_acabou.json")
+    except (OSError, ValueError):
+        antes, acabou = [], []
+    agora_tem = {_slug_produto(p.get("nome") or "") for p in lista}
+    fora = {}
+    for p in [*acabou, *antes]:
+        slug = _slug_produto(p.get("nome") or "")
+        if slug and slug not in agora_tem and p.get("foto"):
+            fora[slug] = {"nome": p["nome"], "foto": p["foto"], "links": p.get("links") or {},
+                          "em_casa": bool(em_casa and em_casa(p["nome"]))}
+    (pasta / "loja_acabou.json").write_text(json.dumps(list(fora.values()), ensure_ascii=False, indent=1), encoding="utf-8")
+    (pasta / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def _slug_produto(nome: str) -> str:
     import unicodedata
     s = unicodedata.normalize("NFD", nome).encode("ascii", "ignore").decode().lower()
@@ -2680,7 +2705,13 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
         link = next(iter((p.get("links") or {}).values()), "")
         if link and p.get("nome") and p.get("foto") and _slug_produto(p["nome"]):
             prods.append({**p, "link": link, "slug": _slug_produto(p["nome"])})
-    if not prods:
+    try:   # 22/12 (vendas10b): quem saiu da vitrine continua com página
+        acabou = json.loads((config.CONFIG / "loja_acabou.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        acabou = []
+    acabou = [{**p, "slug": _slug_produto(p["nome"])} for p in acabou if p.get("nome") and p.get("foto")]
+    acabou = [p for p in acabou if p["slug"] and p["slug"] not in {x["slug"] for x in prods}]
+    if not prods and not acabou:
         return []
     base = SITE / "nossa-loja"
 
@@ -2737,6 +2768,32 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
         (base / p["slug"]).mkdir(parents=True, exist_ok=True)
         (base / p["slug"] / "index.html").write_text(html_p, encoding="utf-8")
         feitos.append(p["slug"])
+    cartao = lambda p, volta: (  # noqa: E731
+        f'<a class="card" href="{volta}{p["slug"]}/"><div class="img"><img loading="lazy" src="{e(foto_abs(p), quote=True)}" '
+        f'alt="{e(p["nome"], quote=True)}"></div><div class="loja">Bella Lucce · nossa loja</div>'
+        f'<div class="tit">{e(p["nome"])}</div><div class="preco"><b>{e(p.get("preco") or "")}</b></div>'
+        f'<div class="btn">Ver produto</div></a>')
+    fim = rodape(prods[0]["link"]) if prods else "<footer>Bella Lucce</footer>" + CONTADOR_SITE + "</body></html>"
+    for p in acabou:   # sem preço, sem oferta "em estoque" e sem botão de compra
+        url = f"{SITE_URL}/nossa-loja/{p['slug']}/"
+        aviso = "Fora da vitrine hoje" if p.get("em_casa") else "Acabou por enquanto"
+        tem = "".join(cartao(x, "../") for x in prods)
+        desc = f"{p['nome']}: {aviso.lower()}. Veja o que tem na nossa loja Bella Lucce."
+        html_p = (cabeca(f"{p['nome']} · Bella Lucce", desc, url, foto_abs(p), produto_ld({**p, "preco": "", "link": url}, url))
+                  + f'<header class="hero"><a href="../../"><img class="logo" src="../../logo.png" alt="Bella Lucce"></a>'
+                  f'<p class="sobre">Bella Lucce · nossa loja</p><h1>{e(p["nome"])}</h1><div class="orn">✦</div></header>'
+                  f'<section class="prod"><img src="{e(foto_abs(p), quote=True)}" alt="{e(p["nome"], quote=True)}">'
+                  f'<div><div class="preco"><b>{aviso}</b></div><p>'
+                  + ("Olha o que tem na nossa loja agora:" if tem else "Logo tem novidade na nossa loja.")
+                  + '</p><a class="entrar" href="../../">Ver as promoções de hoje</a></div></section>'
+                  + (f'<h2 class="sec">Tem na nossa loja</h2><main>{tem}</main>' if tem else "") + fim)
+        (base / p["slug"]).mkdir(parents=True, exist_ok=True)
+        (base / p["slug"] / "index.html").write_text(html_p, encoding="utf-8")
+    if not prods:   # radar/rodar.py só copia a pasta quando ela tem índice
+        (base / "index.html").write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+                                         '<meta http-equiv="refresh" content="0;url=../"><title>Bella Lucce</title></head>'
+                                         '<body><a href="../">Bella Lucce</a></body></html>', encoding="utf-8")
+        return []
     url = f"{SITE_URL}/nossa-loja/"
     lista_ld = {"@context": "https://schema.org", "@type": "ItemList", "name": "Nossa loja Bella Lucce",
                 "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{url}{p['slug']}/"}
@@ -8996,6 +9053,8 @@ def _publicar_loja(pasta, radar) -> None:
     from vendas import loja_ferias, midia
     cfg = json.loads((config.CONFIG / "midia.json").read_text(encoding="utf-8"))
     prods = cfg["produtos"]
+    _sku_do_nome = {p.get("nome"): sku for sku, p in prods.items()}
+    em_casa = lambda nome: nome in _sku_do_nome and bool(midia.tem_estoque(_sku_do_nome[nome]))  # noqa: E731
     (pasta / "loja").mkdir(exist_ok=True)
     lista = []
     # 18/11 18h40 (Claude): com a Shopee em férias a vitrine do site mandava para a loja fechada (o 1º link do produto
@@ -9040,7 +9099,7 @@ def _publicar_loja(pasta, radar) -> None:
                 im.save(destino, quality=85)
             lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": shopee, "foto": f"loja/{sku}.jpg"})
         lista += _kits_shopee_site(cfg, anuncios=esgot)   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
-        (radar / "config" / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
+        _gravar_loja(radar, lista, em_casa)
         return
     for sku, p in prods.items():
         foto = config.RAIZ / p.get("foto", "")
@@ -9081,7 +9140,7 @@ def _publicar_loja(pasta, radar) -> None:
     if not ferias:   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
         lista += _kits_shopee_site(cfg, anuncios=esgot)
     lista = [{c: v for c, v in x.items() if c != "_epoca"} for x in lista]
-    (radar / "config" / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
+    _gravar_loja(radar, lista, em_casa)
 
 
 def _reclonar_site(pasta, git: list) -> None:
