@@ -4572,8 +4572,20 @@ def foco_loja(agora: datetime | None = None, cfg: dict | None = None) -> dict | 
     f = cfg.get("foco_loja") or {}
     agora_txt = (agora or datetime.now()).strftime("%Y-%m-%d %H:%M")
     if f.get("itens") and f.get("desde", "") <= agora_txt <= f.get("ate", ""):
-        return f
+        return _foco_do_dia(f, agora_txt)
     return None
+
+
+def _foco_do_dia(foco: dict, agora_txt: str) -> dict:
+    """22/12 (Opus 5.6, vendas; a janela do foco vai até 31/12 e os 2 kits diziam "Kit Presente de Natal 🎄" e "amigo
+    secreto" até o fim): item com `a_partir` = {"quando": "AAAA-MM-DD HH:MM", "nome"/"legenda"/"foto"/"chamada": …} passa
+    a sair com esse texto sozinho no dia. Vale no grupo e na vitrine do site, no PC e no servidor. Não mexe no arquivo."""
+    def _item(it: dict) -> dict:
+        novo = it.get("a_partir") or {}
+        if not novo.get("quando") or agora_txt < str(novo["quando"]):
+            return it
+        return {**it, **{k: novo[k] for k in ("nome", "legenda", "foto", "chamada") if novo.get(k)}}
+    return {**foco, "itens": [_item(it) for it in foco["itens"]]}
 
 
 def _estoque_ml() -> dict:
@@ -4720,8 +4732,8 @@ def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | N
     else:
         url = next(iter(p["links"].values()))
         linhas = [f"*{chamada_loja(p.get('chamada'), agora)}*", "", f"🛍️ {legenda}"]
-        if p.get("preco"):
-            linhas += ["", f"💰 {p['preco']}"]
+        if p.get("preco"):   # 22/12: o preço de hoje da API no lugar do escrito à mão (no servidor, sem leitura, fica o escrito)
+            linhas += ["", f"💰 {preco_loja_site({**p, 'promo': None}, agora)}"]
     linhas += ["", f"🛒 *Compre aqui:* {url}", "", "_Produto da loja Bella Lucce, notificado na ANVISA._"]
     return "\n".join(linhas), str(config.RAIZ / p["foto"])
 
@@ -8904,10 +8916,12 @@ def _publicar_loja(pasta, radar) -> None:
         # 15/10 ~20h (dona aprovou e mudou na Shopee: glosses a R$ 16,90 até 31/10, "mostrar no site"): DEPOIS dos itens do
         # foco entram os produtos com promoção da Shopee valendo e estoque — só a vitrine do site; o post do grupo segue o foco
         ja = {it.get("sku") for it in foco.get("itens") or []}
+        ja_ids = {str(it["anuncio"]) for it in foco.get("itens") or [] if it.get("anuncio")}   # 22/12: avulso no foco pelo id do anúncio não repete na vitrine
         for sku, p in prods.items():
             foto = config.RAIZ / p.get("foto", "")
             shopee = {c: u for c, u in (p.get("links") or {}).items() if "shopee" in u}
-            if sku in ja or not (promo_valendo(p) and shopee and foto.is_file() and midia.tem_estoque(sku)) \
+            if sku in ja or _id_shopee({"links": shopee}) in ja_ids \
+                    or not (promo_valendo(p) and shopee and foto.is_file() and midia.tem_estoque(sku)) \
                     or esgotado_na_vitrine(_id_shopee({"links": shopee}), esgot):
                 continue
             destino = pasta / "loja" / f"{sku}.jpg"
