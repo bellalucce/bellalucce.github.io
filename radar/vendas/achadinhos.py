@@ -6887,7 +6887,8 @@ def rodadas_que_faltam(agora: datetime | None = None) -> int:
 
 
 def _candidatos(horas: int = 30, so_com_link_curto: bool = True, funil: list | None = None,
-                permitidos_teste: list | None = None, funil_lojas: dict | None = None) -> tuple[list[dict], set, str]:
+                permitidos_teste: list | None = None, funil_lojas: dict | None = None,
+                fundo: int = 0) -> tuple[list[dict], set, str]:
     """Ofertas que PODEM ir ao grupo agora (filtros baratos, sem baixar foto): (candidatas, tipos que não podem repetir
     agora, corte da Amazon). Base de fila_posts e de estoque(). `funil` (lista) recebe (etapa, quantas sobraram, por
     grupo) a cada filtro — `vendas achadinhos funil` (05/10: achar qual regra seca a fila)."""
@@ -7133,7 +7134,8 @@ def _candidatos(horas: int = 30, so_com_link_curto: bool = True, funil: list | N
                           devendo=devendo,
                           tipos_meta={k for k, quando in saiu_tipo.items()
                                       if quando >= (agora - timedelta(hours=TIPO_META_H)).isoformat(sep=" ",
-                                                                                                  timespec="seconds")})
+                                                                                                  timespec="seconds")},
+                          fundo=fundo)
     if frio.get("lojas") or frio.get("tipos"):  # loja/tipo frio: fora do resgate e para o fim da fila (ordem estável)
         fl, ft = set(frio.get("lojas") or []), set(frio.get("tipos") or [])
         ids_final = {o["id"] for o in final}
@@ -7173,11 +7175,12 @@ TIPO_META_H = 3  # e o tipo dela só fica de fora se saiu no grupo há menos dis
 
 
 def resgatar_lojas(final: list[dict], antes: list[dict], agora: datetime, tipos_recentes: set,
-                   devendo: set | None = None, tipos_meta: set | None = None) -> list[dict]:
+                   devendo: set | None = None, tipos_meta: set | None = None, fundo: int = 0) -> list[dict]:
     """04/11: cota por loja na FILA. `antes` = ofertas que já passaram em TODAS as regras de qualidade (foto, preço, De,
     marca conhecida, perfil…) e só ainda não passaram nas de VARIEDADE; `final` = o que sobrou delas. A loja com menos de
     RESGATE_POR_LOJA em `final` recebe de volta as melhores de `antes`: 1 por tipo, marca com o teto dobrado, e sem o
-    tipo que saiu há poucas horas (`tipos_recentes`). Nunca traz oferta que a qualidade barrou."""
+    tipo que saiu há poucas horas (`tipos_recentes`). Nunca traz oferta que a qualidade barrou.
+    22/12: `fundo` = quantas a mais ler da loja que deve a meta, quando nenhuma das primeiras coube na rodada."""
     ids = {o["id"] for o in final}
     tem = {}
     for o in final:
@@ -7189,7 +7192,8 @@ def resgatar_lojas(final: list[dict], antes: list[dict], agora: datetime, tipos_
         # 18/11 21h50: no funil do servidor a Magalu tinha 16 boas antes da variedade e 3 depois (Amazon 11 → 2); com a
         # meta de 10/dia, a loja que DEVE a meta resgata até RESGATE_META e o tipo só barra se saiu há TIPO_META_H
         meta = lj in devendo
-        falta = (RESGATE_META if meta else RESGATE_POR_LOJA) - tem.get(lj, 0)
+        falta = (RESGATE_META + fundo if meta else RESGATE_POR_LOJA) - tem.get(lj, 0)
+        perf_max = RESGATE_PERFUME_MAX + (fundo if meta else 0)   # o teto de perfume da rodada continua em _motivo_trava
         if falta <= 0:
             continue
         recentes = (tipos_meta or set()) if meta else tipos_recentes
@@ -7205,7 +7209,7 @@ def resgatar_lojas(final: list[dict], antes: list[dict], agora: datetime, tipos_
             if k in tipos or k in recentes:
                 continue
             if eh_perfume_post(o):
-                if perf >= RESGATE_PERFUME_MAX:
+                if perf >= perf_max:
                     continue
                 perf += 1
             tipos.add(k)
@@ -7648,14 +7652,25 @@ def _mais_da_meta(out: list[dict], restos: list[dict], lojas: set, pode, ler) ->
     com outras boas mais abaixo. Loja da meta sem nenhuma que caiba na rodada → devolve as próximas dela, lidas mais
     fundo na mesma fila (`ler`), com as mesmas regras. Quantos posts, quem sai e a conferência não mudam."""
     from vendas import cota_lojas
-    generos = {cota_lojas._masc(x) for x in out}
-    cabe = lambda o: (not generos or cota_lojas._masc(o) in generos) and pode(o, [])  # noqa: E731
+    # 22/12 13h: "cabe" = a trava conseguiria mesmo pôr a oferta no lugar de uma da rodada (mesmo gênero e as regras
+    # contra as que ficam). Antes só olhava as regras com a rodada vazia, e "perfume demais" ou "vendedor repetido"
+    # contra o resto da rodada passavam por caber: a loja não era lida mais fundo e a vaga se perdia.
+    saem = [i for i, x in enumerate(out) if not cota_lojas.link_da_dona(x)]
+    cabe = lambda o: (pode(o, []) if not out else  # noqa: E731
+                      any(cota_lojas._masc(o) == cota_lojas._masc(out[i]) and pode(o, out[:i] + out[i + 1:]) for i in saem))
     falta = {lj for lj in lojas if all(cota_lojas._loja(x) != lj for x in out)
              and not any(cota_lojas._loja(o) == lj and cabe(o) for o in restos)}
     if not falta:
         return []
     ja = {o["id"] for o in out} | {o["id"] for o in restos}
     return [o for o in ler() if o["id"] not in ja and cota_lojas._loja(o) in falta]
+
+
+def _fundo_da_meta(horas: int, so_com_link_curto: bool) -> list[dict]:
+    """22/12: as ofertas da fila com META_FUNDO a mais por loja que deve a meta. Mesmas regras de _candidatos; fora da
+    quarentena, dentro do teto do dia e com promoção (a sem promoção tem vaga própria). Pedido da dona segue o caminho dele."""
+    cand = _candidatos(horas, so_com_link_curto, fundo=META_FUNDO)[0]
+    return [o for o in sem_quarentena(dentro_do_teto_dia(cand)) if not o.get("pedido_dona") and not achadinho_sem_promo(o)]
 
 
 def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conferir_foto: bool = True,
@@ -7669,6 +7684,7 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
     try:
         from vendas import referencia
         copias = referencia.copias_prontas(max(n * 3, 10), so_com_link_curto) if referencia.copiar_ligado() else []
+        copias = sem_quarentena(copias)   # 22/12 13h: antes de montar a rodada (ver _fila_normal)
     except Exception as e:  # noqa: BLE001 — o modo cópia nunca derruba a rodada
         print(f"modo cópia: {type(e).__name__}: {str(e)[:120]}")
         copias = []
@@ -7715,7 +7731,8 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
         atras = cota_lojas.atrasadas(canal)
         if canal == "grupo" and n <= MIX_NOITE_MAX_RODADA:
             restos += _mais_da_meta(out, restos, (atras | cota_lojas.muito_atrasadas()) & set(cota_lojas.META_DIA), _pode_copia,
-                                    lambda: _fila_normal(n + META_FUNDO, horas, so_com_link_curto, conferir_foto, canal))
+                                    lambda: _fila_normal(n + META_FUNDO, horas, so_com_link_curto, conferir_foto, canal,
+                                                         META_FUNDO))
         out = cota_lojas.trava_na_fila(out, restos, n, cota_lojas.posts_24h(), _pode_copia,
                                        atrasadas=atras,
                                        # 19/11 15h08: no modo cópia esta trava é a que fica, e não tinha a 2ª vaga
@@ -7763,12 +7780,16 @@ def preferir_c_no_ar(cand: list[dict], tem_c=None) -> list[dict]:
 
 
 def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conferir_foto: bool = True,
-                 canal: str = "grupo") -> list[dict]:
+                 canal: str = "grupo", fundo: int = 0) -> list[dict]:
     """Próximas ofertas para o grupo: aprovadas, com link e foto, ainda não postadas; o melhor de cada tipo de produto
     (sem repetir tipo postado nas últimas 24 h) e variando categoria (sem 3 iguais seguidas).
     01/10 (dona): Shopee SEMPRE com link curto oficial → sem ele a oferta espera (so_com_link_curto)."""
-    cand, recentes, amazon_ok = _candidatos(horas, so_com_link_curto)
+    cand, recentes, amazon_ok = _candidatos(horas, so_com_link_curto, fundo=fundo)
     cand = dentro_do_teto_dia(cand)  # 09/10 (dona): Shein no máx. 1 POR DIA (TETO_FONTE_DIA)
+    # 22/12 (rodada das 13h): a quarentena só era tirada no fim (_base_sem_quarentena). Uma cópia em quarentena entrou na
+    # rodada de 3, a fila foi refeita com 8, a Amazon da vaga da meta ficou em 8º e o corte em 3 a jogou fora. Tirando
+    # antes, a rodada já nasce do tamanho certo e a vaga da meta fica nela.
+    cand = sem_quarentena(cand)
     if PREFERIR_C_NO_AR:
         cand = preferir_c_no_ar(cand)
     # 26/10: o filtro "só marca conhecida" fica em _candidatos (regras), para o estoque/ritmo também enxergarem
@@ -8068,8 +8089,15 @@ def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, co
     _pode_trava.motivo = _motivo_trava  # lido por cota_lojas.trava_na_fila só para o log
     try:
         from vendas import cota_lojas
-        out = cota_lojas.trava_na_fila(out, [x for k in ("B", "M", "C", "O") for x in filas[k]], n, posts_dia, _pode_trava,
-                                       atrasadas=cota_lojas.atrasadas(canal),
+        restos = [x for k in ("B", "M", "C", "O") for x in filas[k]]
+        atras = cota_lojas.atrasadas(canal)
+        if canal == "grupo" and n <= MIX_NOITE_MAX_RODADA and not fundo:
+            # 22/12 13h: a leitura mais funda da loja da meta só existia no modo cópia. Aqui a fila já vem cortada em
+            # RESGATE_META por loja (2 perfumes): se nenhuma coube, lê as próximas dela, com as mesmas regras.
+            restos += _mais_da_meta(out, restos, (atras | cota_lojas.muito_atrasadas()) & set(cota_lojas.META_DIA),
+                                    _pode_trava, lambda: _fundo_da_meta(horas, so_com_link_curto))
+        out = cota_lojas.trava_na_fila(out, restos, n, posts_dia, _pode_trava,
+                                       atrasadas=atras,
                                        dobrar=cota_lojas.muito_atrasadas() if canal == "grupo" else None,
                                        sumidas_longas=cota_lojas.sumidas(canal) if canal == "grupo" else None)
     except Exception as e:  # noqa: BLE001 — a trava nunca derruba a rodada
