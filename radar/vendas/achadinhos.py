@@ -7638,6 +7638,26 @@ def _cabe_na_troca(antes: list[str]):
     return cabe
 
 
+META_FUNDO = 15   # quantas ofertas a mais ler da fila normal quando a loja da meta ficou sem nenhuma que caiba
+
+
+def _mais_da_meta(out: list[dict], restos: list[dict], lojas: set, pode, ler) -> list[dict]:
+    """22/12 (rodada das 12h: Amazon com 7 e Magalu com 6 na fila, as duas devendo a meta, e saíram ML + Shopee): no modo
+    cópia a trava de lojas só enxergava as `n` ofertas da fila normal, que não olha o tipo postado há pouco. A vaga da
+    meta ia para uma oferta que a trava barrava em seguida (sérum de boca, com gloss às 11h) e a loja ficava de fora,
+    com outras boas mais abaixo. Loja da meta sem nenhuma que caiba na rodada → devolve as próximas dela, lidas mais
+    fundo na mesma fila (`ler`), com as mesmas regras. Quantos posts, quem sai e a conferência não mudam."""
+    from vendas import cota_lojas
+    generos = {cota_lojas._masc(x) for x in out}
+    cabe = lambda o: (not generos or cota_lojas._masc(o) in generos) and pode(o, [])  # noqa: E731
+    falta = {lj for lj in lojas if all(cota_lojas._loja(x) != lj for x in out)
+             and not any(cota_lojas._loja(o) == lj and cabe(o) for o in restos)}
+    if not falta:
+        return []
+    ja = {o["id"] for o in out} | {o["id"] for o in restos}
+    return [o for o in ler() if o["id"] not in ja and cota_lojas._loja(o) in falta]
+
+
 def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, conferir_foto: bool = True,
                      canal: str = "grupo") -> list[dict]:
     """05/11 21h55 (dona: "até eu gostar realmente das postagens vc vai copiar a maioria das ofertas e somente trocar
@@ -7687,12 +7707,17 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
         # dona 14/11 22h28). Quantos posts e quantos de cada loja não mudam.
         restos = ([o for o in copias if o["id"] not in ids]
                   + [o for o in normal if o["id"] not in ids and all(o["id"] != c["id"] for c in copias)])
-        out = cota_lojas.trava_na_fila(out, restos, n, cota_lojas.posts_24h(),
-                                       lambda o, atual: (bool(dentro_do_teto_dia([o])) and bool(foto_ok(o))
-                                                         and (bool(o.get("_copia")) or (
-                                                             not tipo_na_rodada(o, [x for x in atual if x is not o])
-                                                             and (tipo_repetivel(o) or "") not in recentes))),
-                                       atrasadas=cota_lojas.atrasadas(canal),
+
+        def _pode_copia(o: dict, atual: list) -> bool:
+            return (bool(dentro_do_teto_dia([o])) and bool(foto_ok(o))
+                    and (bool(o.get("_copia")) or (not tipo_na_rodada(o, [x for x in atual if x is not o])
+                                                   and (tipo_repetivel(o) or "") not in recentes)))
+        atras = cota_lojas.atrasadas(canal)
+        if canal == "grupo" and n <= MIX_NOITE_MAX_RODADA:
+            restos += _mais_da_meta(out, restos, (atras | cota_lojas.muito_atrasadas()) & set(cota_lojas.META_DIA), _pode_copia,
+                                    lambda: _fila_normal(n + META_FUNDO, horas, so_com_link_curto, conferir_foto, canal))
+        out = cota_lojas.trava_na_fila(out, restos, n, cota_lojas.posts_24h(), _pode_copia,
+                                       atrasadas=atras,
                                        # 19/11 15h08: no modo cópia esta trava é a que fica, e não tinha a 2ª vaga
                                        dobrar=cota_lojas.muito_atrasadas() if canal == "grupo" else None,
                                        # 27/11: loja sumida há 6 h+ (o ML na Black) fura também a meta
