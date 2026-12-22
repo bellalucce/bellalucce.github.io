@@ -9230,7 +9230,7 @@ def publicar_site() -> str:
     _copiar_sem_nome(Path(__file__).with_name("pra_que_serve.py"), radar / "vendas" / "pra_que_serve.py")
     _copiar_sem_nome(Path(__file__).with_name("traducao_nome.json"), radar / "vendas" / "traducao_nome.json")  # dicionário que viaja com o código
     if (config.CONFIG / "gosto_dona.json").exists():
-        shutil.copyfile(config.CONFIG / "gosto_dona.json", radar / "config" / "gosto_dona.json")
+        _copiar_sem_nome(config.CONFIG / "gosto_dona.json", radar / "config" / "gosto_dona.json")
     shutil.copyfile(config.CONFIG / "achadinhos.json", radar / "config" / "achadinhos.json")
     af =config.segredos().get("afiliados") or {}
     publicos = {k: af[k] for k in ("amazon_tag", "magalu_loja", "ml_tool", "ml_etiqueta", "shopee_id") if k in af}

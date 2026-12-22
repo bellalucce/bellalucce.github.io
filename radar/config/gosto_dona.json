@@ -1,5 +1,5 @@
 {
- "_ajuda": "Gosto da Iria na ORDEM da fila do grupo (15/12/2026 21h: 'vc prefere pasta de dente do que uma bolsa bonita dessa?'). Cada grupo tem 'peso' (+ sobe, - desce) e 'palavras' (regex sem acento obrigatório, maiúscula/minúscula tanto faz) que são buscadas no TÍTULO. O nível da oferta = maior peso positivo que bateu + menor peso negativo que bateu. Cada nível vale 'pontos_por_nivel' no score e decide a ordem dentro de cada vaga da fila. Só muda a ORDEM: quem barra (segurança, réplica, proibido) continua sendo o curador e os revisores. Para ela ajustar: mude o peso (0 desliga o grupo) ou acrescente palavras. 'ligado': false desliga tudo.",
+ "_ajuda": "Gosto da dona na ORDEM da fila do grupo (15/12/2026 21h: 'vc prefere pasta de dente do que uma bolsa bonita dessa?'). Cada grupo tem 'peso' (+ sobe, - desce) e 'palavras' (regex sem acento obrigatório, maiúscula/minúscula tanto faz) que são buscadas no TÍTULO. O nível da oferta = maior peso positivo que bateu + menor peso negativo que bateu. Cada nível vale 'pontos_por_nivel' no score e decide a ordem dentro de cada vaga da fila. Só muda a ORDEM: quem barra (segurança, réplica, proibido) continua sendo o curador e os revisores. Para ela ajustar: mude o peso (0 desliga o grupo) ou acrescente palavras. 'ligado': false desliga tudo.",
  "ligado": true,
  "pontos_por_nivel": 6,
  "grupos": [
