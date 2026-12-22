@@ -450,10 +450,33 @@ VARIACAO_FIM = re.compile(rf"(?:\s+(?:{CORES}|lis[oa]|estampad[oa]|m[ée]dio|peq
                           re.I)
 
 
+# 22/12 14h04 (saiu no grupo "… Óleo Capilar 100 ml (Packaging May Vary)"): aviso de embalagem e rótulo em inglês que a
+# loja cola no nome. O aviso sai; a quantidade vira português. Nome de linha ("Color", "Hair", "Men") é marca e fica.
+_AVISO_INGLES = (r"(?:(?:the\s+)?(?:(?:product|item)\s+)?(?:packag(?:e|ing)|colou?rs?|designs?|styles?|labels?|appearance|contents?)"
+                 r"(?:\s*(?:/|and|or|&)\s*(?:packag(?:e|ing)|colou?rs?|designs?|styles?|labels?))?\s+(?:may|might|can|will)\s+"
+                 r"(?:vary|differ|change)|assorted(?:\s+colou?rs?)?|colou?rs?\s+vary|(?:standard|imported|international)\s+"
+                 r"(?:edition|version|packaging)|brand\s+new|free\s+shipping|imported\s+from\s+\w+)")
+_INGLES_TITULO = [
+    (re.compile(rf"(?i)\s*[\[(]\s*{_AVISO_INGLES}\s*[\])]"), ""),
+    (re.compile(rf"(?i)\s*[-–|,;]\s*{_AVISO_INGLES}\s*$"), ""),
+    (re.compile(r"(?i)\s+(?:product\s+)?packaging\s+may\s+(?:vary|differ|change)\b"), ""),
+    (re.compile(r"(?i)[\[(]\s*(?:(?:pack|set|kit)\s+(?:of|de)\s+(\d{1,2})|(\d{1,2})[\s-]*(?:pack|count|pcs|pieces))\s*[\])]"),
+     lambda m: f"({m.group(1) or m.group(2)} unidades)"),
+    (re.compile(r"(?i)\b(?:pack|set)\s+of\s+(\d{1,2})\b"), r"\1 unidades"),
+    (re.compile(r"(?i)\btravel[\s-]+size\b"), "Tamanho Viagem"),
+]
+
+
+def sem_ingles_da_loja(t: str) -> str:
+    for rx, por in _INGLES_TITULO:
+        t = rx.sub(por, t)
+    return t
+
+
 def limpar_titulo(t: str) -> str:
     """30/09: títulos da Beleza na Web vêm com o preço colado ("... 200ml De: R$ 481,90 Por: R$ 279,90 Selo: 4") →
     no post saía o preço duas vezes e um "Selo: 4" sem sentido."""
-    t = PRECO_NO_TITULO.sub("", (t or "").strip()).strip(" -–|")
+    t = sem_ingles_da_loja(PRECO_NO_TITULO.sub("", (t or "").strip())).strip(" -–|")
     # 30/09 segurança: título vem da comunidade (Promobit) → link/telefone no título viraria link clicável no grupo
     # (golpe). O único link do post é o da loja, conferido por pagina_de_produto().
     t = re.sub(r"\s{2,}", " ", LINK_OU_FONE.sub(" ", t)).strip(" -–|:")
@@ -6813,6 +6836,10 @@ def familias_recentes_da_marca() -> set:
 MARCA_DIA_MAX, MARCA_INTERVALO_H = 2, 4
 
 
+# 22/12: "GA.MA Italy" e "GAMA ITALY" são a mesma marca: mesma chave, para o teto de 2 por dia valer para as duas grafias
+MARCA_APELIDO = {"gama": "gamaitaly"}
+
+
 def marca_do_post(titulo: str) -> str | None:
     """A marca reconhecida do título, normalizada ("o boticário" e "boticario" = "boticario"), ou None. Junta as listas
     do código e as do config/marcas_conhecidas.json; marca da lista "nunca" não conta."""
@@ -6821,7 +6848,8 @@ def marca_do_post(titulo: str) -> str | None:
     nunca = ls["nunca"]
 
     def chave(txt: str) -> str:
-        return re.sub(r"[^a-z0-9]", "", re.sub(r"^o\s+", "", _sem_acento(txt).strip()))
+        k = re.sub(r"[^a-z0-9]", "", re.sub(r"^o\s+", "", _sem_acento(txt).strip()))
+        return MARCA_APELIDO.get(k, k)
     for rx in (CONTRATIPO_PERFUME, MARCAS_POPULARES, DERMO, MARCAS_SKINCARE, LUXO, MARCAS, MARCA_EXTRA):
         for m in rx.finditer(t):
             antes = t[m.start() - 1] if m.start() else " "
@@ -7103,14 +7131,20 @@ def _candidatos(horas: int = 30, so_com_link_curto: bool = True, funil: list | N
                 break
         return melhor
     unicos, final, recentes, janela = variar(cand)
-    if len(final) < POUCO_ESTOQUE and voltam:
-        de_volta = [o for o in voltam if all(passa(o) for _, passa in regras) and not familia_repetida(o)
+
+    def que_voltam(lista: list) -> list:
+        """Saiu há mais de REPETIR_DIAS e continua em promoção: passa pelas mesmas regras da oferta nova. 22/12: entrava
+        depois de variar_marcas e furava o teto por marca (Wella pela 3ª vez no dia, 1 h depois das duas das 14h)."""
+        de_volta = [o for o in lista if all(passa(o) for _, passa in regras) and not familia_repetida(o)
                     and not achadinho_sem_promo(o)]  # 13/11: sem promoção só a vaga de limitar_sem_promo
         try:  # 04/11 (Black): quem volta depois de dias também tem de ser "das melhores"
             from vendas import black_friday
             de_volta = [o for o in de_volta if black_friday.passa_no_nivel_atual(o, agora)]
         except Exception:  # noqa: BLE001
             pass
+        return variar_marcas(de_volta, agora, fator=2)   # o mesmo teto dobrado do resgate
+    if len(final) < POUCO_ESTOQUE and voltam:
+        de_volta = que_voltam(voltam)
         if de_volta:
             unicos, final, recentes, janela = variar(cand + de_volta)
     marca(f"tipo sem repetir em {janela} h, 1 por tipo", unicos)
@@ -7123,6 +7157,12 @@ def _candidatos(horas: int = 30, so_com_link_curto: bool = True, funil: list | N
         devendo = cota_lojas.devendo_meta("grupo", agora)
     except Exception:  # noqa: BLE001
         devendo = set()
+    # 22/12: antes_variedade era copiada antes de as que voltam entrarem, e a loja que deve a meta não as via no resgate.
+    # Vão atrás das que nunca saíram, sem título já postado hoje.
+    for o in que_voltam([o for o in voltam if loja_de(o) in devendo]) if devendo else []:
+        if (k := titulo_do_post(o).lower()) not in ja:
+            ja.add(k)
+            antes_variedade.append(o)
     try:  # 21/11 13h15 (dona 12h32 "sim": "dar menos espaço à loja ou ao tipo de oferta que quase ninguém clica")
         from vendas.integracoes import link_contador
         frio = link_contador.frios_agora()
@@ -7192,7 +7232,11 @@ def resgatar_lojas(final: list[dict], antes: list[dict], agora: datetime, tipos_
         # 18/11 21h50: no funil do servidor a Magalu tinha 16 boas antes da variedade e 3 depois (Amazon 11 → 2); com a
         # meta de 10/dia, a loja que DEVE a meta resgata até RESGATE_META e o tipo só barra se saiu há TIPO_META_H
         meta = lj in devendo
-        falta = (RESGATE_META + fundo if meta else RESGATE_POR_LOJA) - tem.get(lj, 0)
+        # 22/12 14h: 18 da Amazon na fila, todas Wella, contavam como loja abastecida e nenhuma outra marca era
+        # resgatada. Na loja da meta conta 1 por marca (a sem marca conta sozinha).
+        tem_lj = (len({marca_do_post(o.get("titulo") or "") or o["id"] for o in final if loja_de(o) == lj}) if meta
+                  else tem.get(lj, 0))
+        falta = (RESGATE_META + fundo if meta else RESGATE_POR_LOJA) - tem_lj
         perf_max = RESGATE_PERFUME_MAX + (fundo if meta else 0)   # o teto de perfume da rodada continua em _motivo_trava
         if falta <= 0:
             continue
@@ -7478,7 +7522,17 @@ def vagas_de_pedido(o: dict, n: int) -> int:
 def tipo_na_rodada(o: dict, out: list[dict]) -> bool:
     """04/10 (dona: "cílios 900 vezes"): 2 do mesmo tipo (cílios, batom, sérum…) na mesma rodada, não."""
     t = tipo_repetivel(o)
-    return bool(t) and any(tipo_repetivel(x) == t for x in out)
+    return (bool(t) and any(tipo_repetivel(x) == t for x in out)) or marca_na_rodada(o, out)
+
+
+def marca_na_rodada(o: dict, out: list[dict]) -> bool:
+    """22/12 (rodada das 14h: 2 Wella da Amazon às 14h04 e 14h05): variar_marcas segura a marca que JÁ saiu (2 por dia, 4 h
+    entre uma e outra), mas duas da mesma marca na mesma rodada passavam. A linha própria (FONTES_SO_BELEZA), o que a
+    dona pediu e a cópia da referência ("copia tudo", 21/12) seguem as regras delas."""
+    if o.get("fonte") in FONTES_SO_BELEZA or o.get("_copia") or o.get("pedido_dona"):
+        return False
+    m = marca_do_post(o.get("titulo") or "") if out else None
+    return bool(m) and any(x.get("fonte") not in FONTES_SO_BELEZA and marca_do_post(x.get("titulo") or "") == m for x in out)
 
 
 def mix_da_noite(fila: list[dict], agora: datetime | None = None, de: int = 18, ate: int = 21, teto: float = 60.0,
@@ -8072,6 +8126,8 @@ def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, co
         dizia só "barradas pela regra da rodada (tipo/foto/teto)" e a conferência tinha de adivinhar qual."""
         if por_vendedor.get(vendedor(o)):
             return "vendedor repetido"
+        if marca_na_rodada(o, atual):
+            return "marca já na rodada"
         if tipo_na_rodada(o, atual):
             return "tipo já na rodada"
         if not loja_cabe(loja_de(o), antes + [loja_de(x) for x in atual]):
