@@ -9055,7 +9055,7 @@ LOJA_SHOPEE_ID = "254425847"   # Bella Lucce na Shopee (o mesmo de vendas.busca_
 
 
 def _kits_shopee_site(cfg: dict, precos: dict | None = None, pecas: dict | None = None,
-                      anuncios: dict | None = None) -> list[dict]:
+                      anuncios: dict | None = None, agora: datetime | None = None) -> list[dict]:
     """14/12 08h30 (Claude; dona 09/12 "faça esses aí se tornarem campeão de vendas", 14/12 08h00 "Pode tudo"): os kits
     da Shopee sem venda (fora da lista de afiliados, 0 impressão) não estavam no site; só os kits do ML entravam. Entram
     os de config/midia.json → kits_shopee_site [{id, nome, capa}] que têm peça de verdade no Hermes, com o preço de hoje
@@ -9080,7 +9080,8 @@ def _kits_shopee_site(cfg: dict, precos: dict | None = None, pecas: dict | None 
     if anuncios is None:
         anuncios = estoque_shopee_anuncios()
     out = []
-    for k in kits:
+    # 23/12 (ensaio do Natal): o nome pode ter `a_partir`, como no foco (o "Kit Natal" vira outro nome em 26/12)
+    for k in _foco_do_dia({"itens": kits}, (agora or datetime.now()).strftime("%Y-%m-%d %H:%M"))["itens"]:
         i = str(k.get("id") or "")
         p = precos.get(i)
         if not (i and k.get("nome") and k.get("capa") and p and pecas.get(i, 0) > 0) or esgotado_na_vitrine(i, anuncios):
@@ -9170,7 +9171,8 @@ def _publicar_loja(pasta, radar) -> None:
         disp = {a["id_externo"]: a["disponivel"] for a in estoque.anuncios() if a["canal"] == "ml" and a["ativo"]}
     except Exception:  # noqa: BLE001 — vitrine é secundária
         disp = {}
-    for k in json.loads((config.CONFIG / "midia.json").read_text(encoding="utf-8")).get("kits_ml") or []:
+    for k in _foco_do_dia({"itens": json.loads((config.CONFIG / "midia.json").read_text(encoding="utf-8")).get("kits_ml") or []},
+                          datetime.now().strftime("%Y-%m-%d %H:%M"))["itens"]:   # 23/12: nome com data (`a_partir`)
         foto = config.RAIZ / k.get("foto", "")
         if k.get("ativo") is False or not (foto.is_file() and disp.get(k["mlb"], 0) > 0):  # 06/10: Íngrid reprovou
             continue
