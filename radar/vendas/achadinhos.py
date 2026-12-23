@@ -3484,7 +3484,9 @@ def kits_amigo_secreto(pasta=None, agora: datetime | None = None) -> list[dict]:
             # 18/12: o foco também respeita o esgotado (kit esgotado continuava na lista do amigo secreto)
             if ok and not esgotado_na_shopee(p.get("links") or {}, esg):
                 link = next((u for u in (p.get("links") or {}).values() if "shopee" in u), "")
-                preco = preco_loja_site(prods[chave], agora) if chave in prods else str(p.get("preco") or "")
+                # 23/12 (caminho da compra): o item "item:..." ia com o preço escrito à mão (gloss Gold a R$ 19,25 com a loja
+                # a R$ 17,90); agora vale o da última leitura da Shopee, como na /nossa-loja/
+                preco = preco_loja_site(prods[chave] if chave in prods else p, agora)
                 por(chave, p.get("nome", chave), preco, link, p.get("foto", ""), chave.startswith("item:"))
     for k in cfg.get("kits_grupo") or []:  # kit do Leve Mais por Menos com anúncio e preço próprios
         if (k.get("ativo") and k.get("preco") and tem(k.get("estoque") or [])

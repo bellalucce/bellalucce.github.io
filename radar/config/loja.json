@@ -1,5 +1,14 @@
 [
  {
+  "nome": "Kit Presente de Natal: Blush Vivai + Batom Mágico de Flor + Gloss Ursinho Chaveiro",
+  "preco": "R$ 42,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/22599873842"
+  },
+  "foto": "loja/item_kit_natal_22599873842.jpg",
+  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Blush compacto. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
   "nome": "Gloss Ursinho Chaveiro Vivai",
   "preco": "R$ 19,40 cada (Shopee)",
   "links": {
@@ -37,15 +46,6 @@
   "foto": "loja/item_blush_23893980551.jpg",
   "texto": "Blush compacto.",
   "resumo": "blush compacto"
- },
- {
-  "nome": "Kit Presente de Natal: Blush Vivai + Batom Mágico de Flor + Gloss Ursinho Chaveiro",
-  "preco": "R$ 42,90 o kit (Shopee)",
-  "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/22599873842"
-  },
-  "foto": "loja/item_kit_natal_22599873842.jpg",
-  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Blush compacto. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
  },
  {
   "nome": "Batom Mágico Lua & Neve",
