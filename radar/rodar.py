@@ -141,10 +141,12 @@ def main() -> None:
                   "> Curadoria de promoções de beleza (perfume, maquiagem, skincare, cabelo) das lojas grandes do Brasil, "
                   "com o preço conferido e sem desconto inflado. Atualizado a cada 20 minutos. Links de afiliado (#publi).",
                   "", "## Promoções de hoje"]
-        linhas += [f"- [{titulos[s]}]({base}/{s}/)" for s in categorias]
-        if (SAIDA / "amigo-secreto").exists():
+        datadas = set() if getattr(a, "epoca_de_natal", lambda: True)() else {
+            v[0] for v in getattr(a, "PAGINAS_PRESENTE", {}).values()}  # 23/12: sem Natal nos títulos depois de 25/12
+        linhas += [f"- [{titulos[s]}]({base}/{s}/)" for s in categorias if s not in datadas]
+        if (SAIDA / "amigo-secreto").exists() and getattr(a, "epoca_de_natal", lambda: True)():
             linhas.append(f"- [Amigo secreto: presentes até R$ 30, 50 e 80]({base}/amigo-secreto/)")
-        if (SAIDA / "sorteio-amigo-secreto").exists():
+        if (SAIDA / "sorteio-amigo-secreto").exists() and getattr(a, "epoca_de_natal", lambda: True)():
             linhas.append(f"- [Sorteio de amigo secreto grátis pelo WhatsApp]({base}/sorteio-amigo-secreto/)")
         if nossa_loja:
             linhas += ["", "## Nossa loja", f"- [Produtos da nossa loja Bella Lucce na Shopee]({base}/nossa-loja/)"]

@@ -2822,11 +2822,18 @@ _LD_INICIAL = '<script type="application/ld+json">' + json.dumps({"@context": "h
     ensure_ascii=False) + '</script>'
 
 
+def epoca_de_natal(agora: datetime | None = None) -> bool:
+    """23/12: Natal e amigo secreto só de 1/11 a 25/12 (hora de Brasília; a nuvem está em UTC). Fora disso saem dos
+    menus e títulos; as páginas continuam no mesmo endereço, com texto de presente sem data."""
+    agora = agora or datetime.now(timezone(timedelta(hours=-3)))
+    return agora.month == 11 or (agora.month == 12 and agora.day <= 25)
+
+
 def _links_paginas(pagina: str, ofs_amigo: bool) -> str:
     """Troca o <!--PAGINAS--> da inicial por links fixos (HTML, sem JavaScript) para as páginas feitas NESTA rodada."""
     e = _html.escape
     links = ([("amigo-secreto", "Amigo secreto: presentes até R$ 30, 50 e 80"),
-              ("sorteio-amigo-secreto", "Sorteio de amigo secreto grátis")] if ofs_amigo else []) + PAGINAS_FEITAS  # 15/11 08h55
+              ("sorteio-amigo-secreto", "Sorteio de amigo secreto grátis")] if ofs_amigo and epoca_de_natal() else []) + PAGINAS_FEITAS  # 15/11 08h55
     if not links:
         return pagina.replace("<!--PAGINAS-->", "")
     bloco = ('<style>.paginas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:760px;'
@@ -2894,6 +2901,13 @@ PAGINAS_PRESENTE = {
     "natal-100": ("presente-de-natal-ate-100-reais", "Presentes de Natal até R$ 100 hoje",
                   "kits, perfumes e maquiagem de marca entre R$ 50 e R$ 100 para mãe, namorada e família",
                   lambda o: o.get("k") in BELEZA_LOJA and 50 < _preco_oferta(o) <= 100),
+}
+# 23/12: fora da época as 4 páginas seguem no mesmo endereço (link antigo não quebra), sem Natal e fora dos menus
+PRESENTE_SEM_DATA = {
+    "natal-ela": ("Presentes para ela hoje", "perfume, maquiagem, skincare e cabelo para mãe, namorada, irmã e amiga"),
+    "natal-ele": ("Presentes para ele hoje", "perfume masculino, barba e cuidados para pai, namorado, marido e irmão"),
+    "natal-50": ("Presentes até R$ 50 hoje", "lembrancinhas de beleza de marca conhecida para família, amigas e trabalho"),
+    "natal-100": ("Presentes até R$ 100 hoje", "kits, perfumes e maquiagem de marca entre R$ 50 e R$ 100 para presentear"),
 }
 PAGINAS_COM_NOSSA_LOJA = {"promocao-maquiagem", "promocao-shopee-beleza"}  # nossos produtos são de maquiagem e da Shopee
 # 24/11 11h11 (Claude): com a Shopee em férias os nossos produtos e kits estão no ML, e é época de presente: a faixa
@@ -3042,9 +3056,11 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
     # 15/11 05h15 (Claude): presentes de Natal (para ela / para ele / até R$ 50), mesma página, filtro próprio
     por_aba.update({"esp:" + k: [o for o in dados if o.get("u") and filtro(o)]
                     for k, (_, _, _, filtro) in PAGINAS_PRESENTE.items()})
+    natal = epoca_de_natal(agora)
     paginas = {**PAGINAS_CATEGORIA, **{"loja:" + l: v for l, v in PAGINAS_LOJA.items()},
-               **{"esp:" + k: v[:3] for k, v in PAGINAS_PRESENTE.items()}}
-    com_pagina = [k for k, v in por_aba.items() if len(v) >= PAGINA_CAT_MIN]
+               **{"esp:" + k: v[:3] if natal else (v[0], *PRESENTE_SEM_DATA[k]) for k, v in PAGINAS_PRESENTE.items()}}
+    com_pagina = [k for k, v in por_aba.items() if len(v) >= PAGINA_CAT_MIN or (not natal and k.startswith("esp:"))]
+    no_menu = [k for k in com_pagina if natal or not k.startswith("esp:")]
     for k, (slug, titulo, assunto) in paginas.items():
         pasta = SITE / slug
         # 15/11 07h05 (Claude): nas de presente, o que se dá de presente (kit, estojo, perfume) vem antes do desconto
@@ -3060,8 +3076,8 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
                 + (f" em {', '.join(lojas[:4])}" if lojas and not k.startswith(("loja:", "esp:")) else "")
                 + f". Preço conferido em {hoje}.")
         outras = "".join(f'<a class="oce" href="../{paginas[x][0]}/">{e(paginas[x][1].replace(" hoje", ""))}</a>'
-                         for x in com_pagina if x != k)
-        if (SITE / "amigo-secreto" / "index.html").exists():  # 15/11 (Claude): época de amigo secreto, link interno
+                         for x in no_menu if x != k)
+        if natal and (SITE / "amigo-secreto" / "index.html").exists():  # 15/11 (Claude): época de amigo secreto, link interno
             outras += '<a class="oce" href="../amigo-secreto/">Amigo secreto: presentes até R$ 30, 50 e 80</a>'
             outras += '<a class="oce" href="../sorteio-amigo-secreto/">Sorteio de amigo secreto grátis</a>'  # 15/11 08h55
         # 15/11 06h40 (Claude): pela /grupo/ com a origem (b-<página>), como a /amigo-secreto/ (?de=as): a /grupo/ conta
@@ -3107,7 +3123,8 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
 </body></html>"""
         pasta.mkdir(parents=True, exist_ok=True)
         (pasta / "index.html").write_text(pagina, encoding="utf-8")
-        PAGINAS_FEITAS.append((slug, titulo))
+        if k in no_menu:
+            PAGINAS_FEITAS.append((slug, titulo))
         if k.startswith(("loja:", "esp:")):  # loja e presente repetem ofertas das categorias: fora do feed e da contagem
             continue
         feitas[k] = len(ofs)
@@ -3435,7 +3452,9 @@ def ofertas_amigo_secreto(ofs: list[dict], agora: datetime | None = None) -> dic
 
 
 def pagina_amigo_secreto(ofs: list[dict] | None = None, agora: datetime | None = None) -> str:
-    """Gera SITE/amigo-secreto/index.html (a nuvem copia para /amigo-secreto/)."""
+    """Gera SITE/amigo-secreto/index.html (a nuvem copia para /amigo-secreto/). Fora da época (26/12 a 31/10) o mesmo
+    endereço vira uma lista de presentes sem data."""
+    natal = epoca_de_natal(agora)
     agora = agora or datetime.now()
     ofs = selecionar_vitrine() if ofs is None else ofs
     radar = ofertas_amigo_secreto(ofs, agora)
@@ -3450,9 +3469,10 @@ def pagina_amigo_secreto(ofs: list[dict] | None = None, agora: datetime | None =
     def para_feed(link_loja: str, nome: str, preco: str, foto: str, faixa: str) -> str:
         anc = _ancora({"u": link_loja})
         if foto:
+            tema = "Presente de amigo secreto" if natal else "Presente"
             FEED_AMIGO.append({"guid": anc, "link": f"{SITE_URL}/amigo-secreto/#{anc}", "foto": foto,
-                               "titulo": f"Presente de amigo secreto {faixa.lower()}: {nome}",
-                               "desc": f"{nome}: {preco}. Ideia de presente de amigo secreto {faixa.lower()}, "
+                               "titulo": f"{tema} {faixa.lower()}: {nome}",
+                               "desc": f"{nome}: {preco}. Ideia de {tema.lower()} {faixa.lower()}, "
                                        "de marca conhecida, na lista da Bella Lucce."})
         return anc
 
@@ -3500,17 +3520,31 @@ def pagina_amigo_secreto(ofs: list[dict] | None = None, agora: datetime | None =
     if not n_total:
         blocos = '<p class="vazio">A lista é renovada várias vezes por dia com os preços do momento. Volte daqui a pouco 💛</p>'
     from urllib.parse import quote
-    zap = "https://wa.me/?text=" + quote("Ideias de presente pro amigo secreto, até R$ 30, R$ 50 e R$ 80 🎁 "
-                                         f"{SITE_URL}/amigo-secreto/?de=as-zap", safe="")
+    zap = "https://wa.me/?text=" + quote(f"Ideias de presente{' pro amigo secreto,' if natal else ''} até R$ 30, R$ 50 e "
+                                         f"R$ 80 🎁 {SITE_URL}/amigo-secreto/?de=as-zap", safe="")
+    aba = "Lista de amigo secreto" if natal else "Presentes de beleza"
+    og_titulo = ("Lista de amigo secreto 🎁 presentes de beleza até R$ 30, 50 e 80" if natal
+                 else "Presentes de beleza até R$ 30, 50 e 80 🎁")
+    og_desc = ("Maquiagem, skincare, perfume e cabelo de marcas conhecidas, com o preço do momento."
+               + (" Manda no grupo do amigo secreto." if natal else ""))
+    meta = (("Ideias de presente de amigo secreto" if natal else "Ideias de presente")
+            + " até R$ 30, R$ 50 e R$ 80: maquiagem, skincare, perfume e cabelo de marcas conhecidas, com o preço conferido "
+              "nas últimas horas.")
+    h1 = "Amigo <em>secreto</em>" if natal else "Para <em>presentear</em>"
+    lead = ("Presentes de beleza de marcas que todo mundo conhece, separados por valor. "
+            + ("Manda esta lista no grupo do amigo secreto da família ou da firma." if natal
+               else "Manda esta lista pra quem está escolhendo um presente."))
+    sorteio = ('<a class="entrar" href="../sorteio-amigo-secreto/" data-c="sorteio">Fazer o sorteio grátis pelo WhatsApp</a>'
+               if natal else "")
     atalhos = "".join(f'<li><a href="#ate-{int(t)}">{n}</a></li>' for t, n, _ in AS_FAIXAS)
     pagina = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://gc.zgo.at; connect-src 'self' https://bellalucce.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lista de amigo secreto: presentes de beleza até R$ 30, R$ 50 e R$ 80 · Bella Lucce</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{aba}{':' if natal else ''} {'presentes de beleza ' if natal else ''}até R$ 30, R$ 50 e R$ 80 · Bella Lucce</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="../favicon.png"><meta property="og:image" content="{SITE_URL}/logo.png">
 <link rel="canonical" href="{SITE_URL}/amigo-secreto/">
-<meta property="og:title" content="Lista de amigo secreto 🎁 presentes de beleza até R$ 30, 50 e 80"><meta property="og:type" content="website">
-<meta property="og:description" content="Maquiagem, skincare, perfume e cabelo de marcas conhecidas, com o preço do momento. Manda no grupo do amigo secreto.">
-<meta name="description" content="Ideias de presente de amigo secreto até R$ 30, R$ 50 e R$ 80: maquiagem, skincare, perfume e cabelo de marcas conhecidas, com o preço conferido nas últimas horas.">
+<meta property="og:title" content="{og_titulo}"><meta property="og:type" content="website">
+<meta property="og:description" content="{og_desc}">
+<meta name="description" content="{meta}">
 <style>
 {SITE_CSS}
 .voltar{{display:inline-block;margin:14px 16px 0;color:var(--car2);font-weight:600;text-decoration:none;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase}}
@@ -3525,7 +3559,7 @@ def pagina_amigo_secreto(ofs: list[dict] | None = None, agora: datetime | None =
 .vazio{{text-align:center;padding:20px 16px;font-size:15px;color:var(--cacau)}}
 </style></head><body>
 <a class="voltar" href="../">← Todas as ofertas</a>
-<header class="hero"><img class="logo" src="../logo.png" alt="Bella Lucce"><p class="sobre">Bella Lucce · lista de presentes</p><h1>Amigo <em>secreto</em></h1><div class="orn">✦</div><p class="lead">Presentes de beleza de marcas que todo mundo conhece, separados por valor. Manda esta lista no grupo do amigo secreto da família ou da firma.</p><ul class="selos">{atalhos}<li>Atualizado {agora:%d/%m %H:%M}</li></ul><div class="acoes"><a class="entrar" href="{e(zap)}" target="_blank" rel="noopener" data-c="compartilhar">Mandar a lista no WhatsApp</a><a class="entrar" href="../sorteio-amigo-secreto/" data-c="sorteio">Fazer o sorteio grátis pelo WhatsApp</a></div></header>
+<header class="hero"><img class="logo" src="../logo.png" alt="Bella Lucce"><p class="sobre">Bella Lucce · lista de presentes</p><h1>{h1}</h1><div class="orn">✦</div><p class="lead">{lead}</p><ul class="selos">{atalhos}<li>Atualizado {agora:%d/%m %H:%M}</li></ul><div class="acoes"><a class="entrar" href="{e(zap)}" target="_blank" rel="noopener" data-c="compartilhar">Mandar a lista no WhatsApp</a>{sorteio}</div></header>
 {blocos}
 <section class="fim"><p>Quer receber promoção de beleza assim todo dia? O grupo é grátis e você sai quando quiser.</p><a class="entrar" href="/grupo/?de=as" data-c="grupo">Entrar no grupo VIP do WhatsApp</a></section>
 <footer>Os itens "Bella Lucce · nossa loja" são da nossa loja no Mercado Livre ou na Shopee. Preços vistos nas últimas {AS_HORAS} h; podem mudar a qualquer momento, confira na loja antes de comprar.</footer>
