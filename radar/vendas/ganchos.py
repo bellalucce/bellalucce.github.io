@@ -83,6 +83,37 @@ REPERTORIO: dict[str, list[str]] = {
                                     "PÓS-BANHO GOSTOSO DEMAIS 🧴"],
 }
 
+# 23/12 ("É DE COURO" num depilador: o couro era da BOLSA que vem junto): fato do anúncio só vale se for do PRODUTO.
+# Sai do título o que é de outra coisa: brinde/"acompanha"/"inclui", "compatível com", para que serve ("para bolsa") e a
+# bolsa/estojo/necessaire que acompanha. "Sandália com salto bloco" e "Bolsa com alça de corrente" ficam como estão.
+_ACESSORIO = (r"(?:bolsas?|bolsinha|necess?aire|necessáire|nécessaire|estojo|maleta|carteira|mochila|sacola|saquinho|"
+              r"pochete|cinto|case)\b")
+_CALCADO_ALVO = r"(?:sapatos?|t[êe]nis|botas?|sand[áa]lias?|sapatilhas?|jaquetas?)\b"
+_COMPLEMENTO = (r"(?:\s+(?:exclusiv\w+|especial|luxo|premium|brinde|gr[áa]tis))*"
+                r"(?:\s+(?:de|em|para|pra|p/)\s+[\wÀ-ú]+)?(?:\s+(?:de|em)\s+[\wÀ-ú]+)?"
+                r"(?:\s+(?:leg[íi]tim[oa]|sint[ée]tic[oa]|ecol[óo]gic[oa]|bovino|pu))*")
+_BRINDE = re.compile(r"(?i)(?<!frete )\b(?:brindes?|gr[áa]tis|ganhe|acompanha(?:m|ndo)?|inclui(?:ndo)?|inclus[oa]s?|"
+                     r"de presente (?:uma?|o|a)\b|compat[íi]vel(?: com)?)\b[^|;()\[\],]*?(?=\s[-–]\s|[|;()\[\],]|$)")
+_JUNTO = re.compile(rf"(?i)(?:\bcom\b|\bc/|\+|\be\b|\bmais\b)\s*(?:uma?\s+|\d+\s+)?{_ACESSORIO}{_COMPLEMENTO}")
+_DESTINO = re.compile(rf"(?i)(?:\bpara\b|\bpra\b|\bp/|\bporta\b)[\s-]*(?:lavar\s+)?(?:[oa]s?\s+)?"
+                      rf"(?:{_ACESSORIO}|{_CALCADO_ALVO})(?:\s+e\s+(?:{_ACESSORIO}|{_CALCADO_ALVO}))*{_COMPLEMENTO}")
+# sem "com" nenhum ("… Depilador … Tela Touch 7 Modos Bolsa de Couro"): só quando o produto é claramente outra coisa
+_OUTRO_PRODUTO = re.compile(r"(?i)\b(?:depilador|secador|chapinha|prancha|modelador|escova|aparador|barbeador|"
+                            r"massagead\w+|perfume|col[ôo]nia|maquiagem|creme|s[ée]rum|shampoo|guarda[- ]chuva|"
+                            r"rel[óo]gio|[óo]culos|aparelho|m[áa]quina|fone|c[âa]mera)\b")
+_SOLTO = re.compile(rf"(?i)\b{_ACESSORIO}{_COMPLEMENTO}")
+
+
+def do_produto(titulo: str) -> str:
+    """O título só com o que é do próprio produto (sem brinde, estojo/bolsa que acompanha, "para X", "compatível")."""
+    t = _DESTINO.sub(" ", _BRINDE.sub(" ", titulo or ""))
+    # o 1º nome do título nunca é acessório: "Bolsa Feminina…", "Kit Bolsa + Carteira" continuam bolsa
+    t = _JUNTO.sub(" ", t)
+    if (p := _OUTRO_PRODUTO.search(t)) and (m := _SOLTO.search(t, p.end())):
+        t = t[:m.start()] + " " + t[m.end():]
+    return re.sub(r"\s+", " ", t).strip()
+
+
 # (regex no título, frases) — a característica específica vence a frase genérica do tipo
 ATRIBUTOS: dict[str, list[tuple[str, list[str]]]] = {
     "PELE PROTEGIDA SEM PESAR NO BOLSO ☀️": [
@@ -119,7 +150,7 @@ ATRIBUTOS: dict[str, list[tuple[str, list[str]]]] = {
         (r"matte", ["SEM BRILHO NA TESTA, AMÉM 💄"]), (r"glow|iluminad", ["PELE GLOW O DIA TODO ✨"]),
         (r"corretivo", ["DISFARÇA A OLHEIRA NA HORA 💄"]), (r"p[óo] (?:compacto|solto|transl)", ["SELA A MAKE E TIRA O BRILHO 💄"]),
         (r"primer", ["A MAKE DURA MUITO MAIS 💄"]), (r"bb cream|cc cream", ["COR E CUIDADO NUM PASSO SÓ 💄"]),
-        (r"tirtir", ["A BASE COREANA QUE VIRALIZOU 💄"]), (r"cushion", ["PELE PRONTA EM SEGUNDOS COM CUSHION 💄"])],
+        (r"tirtir", ["A BASE COREANA QUE VIRALIZOU 💄"]), (r"^(?!.*blush).*cushion", ["PELE PRONTA EM SEGUNDOS COM CUSHION 💄"])],
     "BOCA LINDA GASTANDO POUCO 💋": [
         (r"muda de cor|m[áa]gico", ["O BATOM QUE MUDA DE COR 💋"]),
         (r"lip ?oil|[óo]leo labial", ["BRILHO E CUIDADO JUNTOS 💋"]),
@@ -191,7 +222,7 @@ ATRIBUTOS: dict[str, list[tuple[str, list[str]]]] = {
         (r"(?:300|400|500|600|800|1000) fios", ["{fios} FIOS: MACIO DE VERDADE 🛏️"]),
         (r"edredom|coberdrom|cobertor|manta|sherpa", ["QUENTINHO PRAS NOITES FRIAS 🛏️"]),
         (r"cervical|ortop|ronco", ["O PESCOÇO AGRADECE DE MANHÃ 🛏️"]),
-        (r"travesseiro", ["TRAVESSEIRO BOM MUDA O SONO 🛏️"])],
+        (r"^(?!.*massag).*travesseiro", ["TRAVESSEIRO BOM MUDA O SONO 🛏️"])],
     "ORGANIZE SUA BAGUNÇA 🧺": [
         (r"maquiagem|cosm[ée]tic|batom", ["MAQUIAGEM ARRUMADA E À VISTA 💄"]),
         (r"girat[óo]rio", ["GIRA E VOCÊ ACHA TUDO NA HORA 🧺"]),
@@ -257,7 +288,7 @@ ATRIBUTOS: dict[str, list[tuple[str, list[str]]]] = {
         (r"pijama|camisola|baby[- ]?doll|short[- ]?doll|roupa de dormir", ["PIJAMA GOSTOSO PRA DORMIR BEM 😴"]),
         (r"calcinha|suti[ãa]|lingerie", ["CONFORTO QUE SÓ VOCÊ SENTE 🩲"]),
         (r"jeans", ["JEANS QUE VESTE BEM 👖"]),
-        (r"moletom|casaco|jaqueta|frio|t[ée]rmic", ["QUENTINHO E ESTILOSO 🧥"]),
+        (r"^(?!.*(?:prote[çc][ãa]o (?:solar|uv)|\buv\b|dry ?fit)).*(?:moletom|casaco|jaqueta|frio|t[ée]rmic)", ["QUENTINHO E ESTILOSO 🧥"]),
         (r"alfaiataria|social|elegante|blazer", ["ELEGANTE SEM GASTAR MUITO 👗"]),
         (r"evang[ée]lic", ["MODA MODESTA E LINDA 👗"]),
         (r"b[áa]sic|ribana|canelad", ["A BÁSICA QUE COMBINA COM TUDO 👚"]),
@@ -289,7 +320,7 @@ ATRIBUTOS: dict[str, list[tuple[str, list[str]]]] = {
     "DEPILAÇÃO EM CASA, SEM SOFRER ✨": [
         (r"sobrancelha|bu[çc]o|facial|rosto", ["ACABAMENTO NO ROSTO EM SEGUNDOS ✨"]),
         (r"\bcera\b|termocera", ["CERA NO PONTO CERTO, EM CASA ✨"]),
-        (r"recarreg|usb", ["RECARREGA E LEVA PRA ONDE QUISER ✨"])],
+        (r"^(?!.*descart[áa]ve).*(?:recarreg|usb)", ["RECARREGA E LEVA PRA ONDE QUISER ✨"])],
     "PELE MACIA O DIA INTEIRO 🧴": [
         (r"sem perfume|neutr|sens[íi]vel", ["HIDRATA ATÉ PELE SENSÍVEL 🧴"]),
         (r"baunilha|vanilla|frutas|morango|flor|rosa|lavanda|cheir", ["PELE MACIA E CHEIROSA 🌸"]),
@@ -418,6 +449,16 @@ def frase_extra_ruim(f: str) -> bool:
         return bool(_ROTULO_NA_FRASE.search(f or "") or "|" in (f or ""))
 
 
+# 23/12 14h21 (dona: "não é nada da sua cabeça… eu não quero nada baseado em achismo"): o ganchos_extra.json é escrito
+# pelo modelo local ("PERFEITA PARA TUDO", "BENEFICIOS UNIVERSAIS", "PELE PERFEITA E ALVINHA"); só entra no giro a frase
+# já lida e aprovada aqui. As outras continuam no arquivo.
+APROVADAS = frozenset({
+    "NÃO PASSA POR AQUI SEM VER 😱", "VOCÊ VAI AMAR ESSE ACHADO 😍", "NÃO PODE PERDER ISSO 😍", "ACHADO DA SEMANA 😍",
+    "ESSE SIM É UM ACHADO 🔎", "VOCÊ PRECISA DISSO 😍", "NÃO PODE PERDER 😍", "CORRE PRA VER 😍",
+    "FIOS COM CARA DE SALÃO 💆‍♀️", "PEÇA BONITA PRA RENOVAR O ARMÁRIO 👗",
+    "CORRE QUE É PRA LEVAR 😍", "É PRA GARANTIR AGORA 😍", "ACHADO DO DIA, APROVEITE 🔎😄"})
+
+
 def _carregar_extra() -> int:
     try:
         import json
@@ -438,7 +479,7 @@ def _carregar_extra() -> int:
                 continue  # 12/12: «COBERTOR PARA TODO TEMPO» saía em gel, aspirador e chapa (a frase fica no arquivo)
             if isinstance(f, str) and frase_extra_ruim(f):
                 continue  # 20/12: «UNIVERSAL, SEMPRE ÚTIL», «QUENTINHO E FROIDO»… (a frase fica no arquivo)
-            if isinstance(f, str) and f not in lista and frase_ok(f, tipo):
+            if isinstance(f, str) and f in APROVADAS and f not in lista and frase_ok(f, tipo):
                 lista.append(f)
                 n += 1
     return n
@@ -504,13 +545,27 @@ def _sazonais(tipo: str, hoje: date | None) -> list[str]:
     return [f for t, f, ini, fim in SAZONAIS if t == tipo and ini <= (hoje.month, hoje.day) <= fim]
 
 
+NAO_E_O_TIPO = (("TOALHA FOFINHA", r"^\s*(?:suporte|porta)\b"),
+                ("COZINHA LINDA", r"^\s*(?:motor|resist[êe]ncia|pe[çc]a)\b"),
+                ("CABELO MACIO", r"\bxuxinhas?\b|\bacess[óo]rios?\b[^|]{0,20}cabelo"),
+                ("BRILHO NO LOOK", r"\brasteir|sand[áa]lia|chinelo|tamanco"))
+
+
 def candidatos(tipo: str, titulo: str, hoje: date | None = None, preco: float | None = None) -> list[str]:
     """Frases possíveis para esse produto: sazonal e características do título primeiro, depois as do tipo."""
+    # 23/12: "Massageadora de pescoço … Travesseiro Massageador" não é cama ("TRAVESSEIRO BOM MUDA O SONO")
+    if tipo == "CAMA DE HOTEL NA SUA CASA 🛏️" and re.search(r"(?i)massag", titulo):
+        tipo = "ALÍVIO PRO CORPO CANSADO 💆‍♀️"
+    # 23/12: o nome do tipo no título não é o produto ("Suporte de papel toalha" saía "TOALHA FOFINHA DE HOTEL",
+    # "Kit 577 Acessórios … Xuxinhas" saía "CABELO MACIO DE SALÃO", motor de air fryer "FRITURA SEM ÓLEO") → neutra
+    if any(tipo.startswith(t) and re.search(rx, titulo, re.I) for t, rx in NAO_E_O_TIPO):
+        return []
     out = list(_sazonais(tipo, hoje))
+    dele = do_produto(titulo)
     for rx, frases in ATRIBUTOS.get(tipo, []):
-        m = re.search(rx, titulo, re.I)
+        m = re.search(rx, dele, re.I)
         if m:
-            fios = re.search(r"(\d+) fios", titulo, re.I)
+            fios = re.search(r"(\d+) fios", dele, re.I)
             out += [f.format(fios=fios.group(1) if fios else "") for f in frases]
     rep = REPERTORIO.get(tipo, [tipo])
     # 01/10 (Tati): blush "Banila Co… Lip and Cheek" saiu "PELE UNIFORME EM MINUTOS" (frase de BASE) → sem base no
