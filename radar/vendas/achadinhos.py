@@ -1811,6 +1811,38 @@ SITE = config.DADOS / "achadinhos" / "site"
 # contador grátis e sem cookie (GoatCounter) em todas as páginas montadas. Se o serviço cair, nada quebra.
 # 31/10: o CSP das páginas montadas (script-src 'self') BLOQUEAVA o count.js — a principal, a /oceane e a /curadoria
 # nunca contaram. Toda página com CONTADOR_SITE precisa de gc.zgo.at no script-src e do goatcounter no connect-src.
+# 23/12 (vendas22): ninguém sabia quantas visitas do site iam para a Shopee ou o ML. O toque em link com data-loja vira o
+# evento "loja-<produto>-<origem>": a origem sai sempre desta lista, ou é a página onde estava o toque. Nada mais do que
+# vier depois do "?" no endereço é enviado (um e-mail ali dona junto). Sem cookie.
+ORIGEM_JS = "const o=()=>{try{const m=/^(as-zap|as|pinterest|vitrine|indique|amiga|descricao|instagram|fb|zap|b)(?=$|-|[0-9])/.exec(new URLSearchParams(location.search).get('de')||'');return m?m[1]:''}catch(e){return ''}};"
+CONTA_LOJA = "<script>(()=>{" + ORIGEM_JS + """document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-loja]'),g=window.goatcounter;if(!a||!g||!g.count)return;const f=g.get_data;if(f)g.get_data=v=>Object.assign(f(v),{q:''});try{g.count({path:'loja-'+a.dataset.loja+'-'+(o()||location.pathname.split('/')[1]||'inicio'),title:'Foi para a nossa loja: '+a.dataset.loja,referrer:'',event:true})}finally{if(f)g.get_data=f}})})();</script>"""
+# Na visita comum o contador lia o endereço inteiro. Antes de ele ler, o endereço fica só com o que a medida usa: o ?de= dos
+# nossos links, a fonte (chatgpt.com, ig, FB…) e a campanha da Meta. O resto sai, até da barra de endereço.
+LIMPA_JS = r"""(()=>{try{const q=new URLSearchParams(location.search),n=new URLSearchParams(),v=k=>q.get(k)||'';
+if(/^(as-zap|as|pinterest|vitrine|indique|amiga|descricao|instagram|facebook|telegram|canal|qr|links|linktree|bf|sorteio-revela|fb(tb)?[0-9]{0,3}|meta([-_][a-z]{1,3})?|(zap|b)-(promocao|presente)[a-z0-9-]{0,40})$/.test(v('de')))n.set('de',v('de'));
+const f=['utm_source','ref','src','source'].find(k=>/^(chatgpt\.com|openai|perplexity(\.ai)?|gemini|copilot(\.com)?|ig|fb|an|msg|instagram|facebook|pinterest|google|bing|whatsapp|telegram|tiktok|linktr\.ee|awin)$/i.test(v(k)));if(f)n.set(f,v(f));
+if(/^(120[0-9]{15}|52728473175730)$/.test(v('utm_campaign')))n.set('utm_campaign',v('utm_campaign'));
+const t=n.toString();if(location.search)history.replaceState(null,'',location.pathname+(t?'?'+t:'')+location.hash)}catch(e){}})();"""
+CONTADOR_LIMPO = "<script data-limpa>" + LIMPA_JS + "</script>"
+# a página do produto conta a visita com a origem (o contador usa o endereço canônico e perdia o ?de=pinterest)
+ORIGEM_PRODUTO = "<script>" + LIMPA_JS + "(()=>{" + ORIGEM_JS + """const de=o(),c=location.pathname+(de?'?de='+de:'');if(de)window.goatcounter=Object.assign(window.goatcounter||{},{path:()=>c})})();</script>"""
+
+
+def _preco_site(e, preco) -> str:
+    """"R$ 19,40 cada (Shopee)": o valor grande e o resto pequeno, embaixo. Numa linha só, o texto cortava no cartão e
+    passava da largura do celular na página do produto."""
+    m = re.match(r"(.*?R\$\s?[\d.]+(?:,\d\d)?)\s+(.+)", str(preco or ""))
+    return f"<b>{e(m[1])}</b><small>{e(m[2])}</small>" if m else f"<b>{e(str(preco or ''))}</b>"
+
+
+def _sem_repetir(loja: list[dict]) -> list[dict]:
+    """O mesmo anúncio aparece uma vez na faixa (config/loja.json traz o Batom 30h e o Pó Max Love duas vezes)."""
+    vistos: dict[str, dict] = {}
+    for p in loja:
+        vistos.setdefault(next(iter((p.get("links") or {}).values()), ""), p)
+    return list(vistos.values())
+
+
 CONTADOR_SITE = '<script data-goatcounter="https://bellalucce.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
 
 
@@ -2485,6 +2517,7 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:
 .preco{padding:2px 11px 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:700;color:var(--choc);line-height:1.1}
 .preco s{display:block;font-family:'Josefin Sans',sans-serif;color:#8A6A55;font-size:12px;font-weight:400;margin-bottom:2px}
 .preco b{font-weight:700;white-space:nowrap}
+.preco small{display:block;font-family:'Josefin Sans',sans-serif;color:#8A6A55;font-size:12px;font-weight:400;line-height:1.3;margin-top:2px}
 .hist{margin:4px 11px 0;font-size:11.5px;font-weight:600;color:#4F6B2E}
 .cupom{margin:7px 11px 0;font-size:12px;color:var(--choc);background:#F4E8D2;border:1px dashed var(--car);border-radius:2px;padding:5px 7px}
 .btn{margin:11px;background:var(--choc);color:var(--creme);text-align:center;border-radius:2px;padding:11px 8px 9px;font-weight:600;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;transition:background .2s}
@@ -2524,11 +2557,11 @@ def vitrine(horas: int = 36) -> str:
     faixa = ""
     if loja:
         itens_loja = "".join(
-            f'<a class="card" href="{e(next(iter(p["links"].values())))}" target="_blank" rel="noopener">'
+            f'<a class="card" data-loja="{_slug_produto(p["nome"])}" href="{e(next(iter(p["links"].values())))}" target="_blank" rel="noopener">'
             f'<div class="img"><img loading="lazy" src="{e(p["foto"])}" alt=""></div><div class="loja">Bella Lucce</div>'
-            f'<div class="tit">{e(p["nome"])}</div><div class="preco"><b>{e(p["preco"])}</b></div>'
-            f'<div class="btn">Ver na loja</div></a>' for p in loja)
-        faixa = f'<section class="nossa"><h2 class="sec">Da nossa loja <i>Bella Lucce</i></h2><div class="trilho">{itens_loja}</div></section>'
+            f'<div class="tit">{e(p["nome"])}</div><div class="preco">{_preco_site(e, p["preco"])}</div>'
+            f'<div class="btn">Ver na loja</div></a>' for p in _sem_repetir(loja))
+        faixa = f'<section class="nossa"><h2 class="sec">Da nossa loja <i>Bella Lucce</i></h2><div class="trilho">{itens_loja}</div></section>' + CONTA_LOJA
     grupo = canais().get("grupo_whatsapp")
     # 25/11 (Claude, Caixa-de-revisao item 1612): pela /grupo/ com a origem, como as outras páginas (?de=as, ?de=b-…): a
     # /grupo/ conta a entrada por origem e leva ao mesmo grupo; antes a vitrine era a única que ia direto e não contava
@@ -2587,6 +2620,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{{document.quer
 /* 11/10: link que já abre numa aba (pins do Pinterest por tipo de produto): /?aba=<código da aba> */
 (()=>{{const a=new URLSearchParams(location.search).get('aba');if(!a)return;const b=[...document.querySelectorAll('nav button')].find(x=>x.dataset.g===a);if(b){{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));G=a}}}})();
 fetch('ofertas.json?v='+Date.now()).then(r=>r.json()).then(d=>{{T=d;filtrar()}});
+{LIMPA_JS}
 /* 26/11 05h09: visita por origem (?de=pinterest…), como a /amigo-secreto/; o botão do grupo leva a mesma origem */
 (()=>{{let de='';try{{de=(new URLSearchParams(location.search).get('de')||'').replace(/[^a-z0-9_-]/gi,'').slice(0,24)}}catch(e){{}}if(!de)return;window.goatcounter={{path:()=>'/?de='+de}};const a=document.querySelector('a.entrar');if(a)a.href='/grupo/?de='+de}})();
 </script>
@@ -2643,19 +2677,21 @@ def _faixa_nossa_loja(e, slug: str = "") -> str:
             continue
         foto = p["foto"] if str(p["foto"]).startswith("http") else f"../{p['foto']}"
         anc = _ancora({"u": link})
+        if any(f'id="{anc}"' in x for x in itens):   # 23/12: o mesmo anúncio uma vez só
+            continue
         if slug and all(x["guid"] != anc for x in FEED_NOSSA):
             FEED_NOSSA.append({"guid": anc, "link": f"{SITE_URL}/{slug}/#{anc}",
                                "foto": foto if foto.startswith("http") else f"{SITE_URL}/{p['foto']}",
                                "titulo": f"{p['nome']} · Bella Lucce",
                                "desc": f"{p['nome']}: {p.get('preco') or ''}. Da nossa loja Bella Lucce {onde_compra(link)[0]}."})
-        itens.append(f'<a class="card" id="{anc}" href="{e(link, quote=True)}" target="_blank" rel="noopener">'
+        itens.append(f'<a class="card" id="{anc}" data-loja="{_slug_produto(p["nome"])}" href="{e(link, quote=True)}" target="_blank" rel="noopener">'
                      f'<div class="img"><img loading="lazy" src="{e(foto, quote=True)}" alt="{e(p["nome"], quote=True)}"></div>'
                      f'<div class="loja">Bella Lucce · nossa loja</div><div class="tit">{e(p["nome"])}</div>'
-                     f'<div class="preco"><b>{e(p.get("preco") or "")}</b></div><div class="btn">Ver na nossa loja</div></a>')
+                     f'<div class="preco">{_preco_site(e, p.get("preco"))}</div><div class="btn">Ver na nossa loja</div></a>')
     if not itens:
         return ""
     return ('<section class="nossa"><h2 class="sec">Da nossa loja <i>Bella Lucce</i></h2>'
-            f'<div class="trilho">{"".join(itens)}</div></section>\n')
+            f'<div class="trilho">{"".join(itens)}</div></section>{CONTA_LOJA}\n')
 
 
 # 22/12 (vendas10b): a página de produto esgotado fica no ar (o pin já publicado não pode cair em "não encontrada").
@@ -2681,6 +2717,52 @@ def _gravar_loja(radar, lista: list[dict], em_casa=None) -> None:
                           "em_casa": bool(em_casa and em_casa(p["nome"]))}
     (pasta / "loja_acabou.json").write_text(json.dumps(list(fora.values()), ensure_ascii=False, indent=1), encoding="utf-8")
     (pasta / "loja.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+# 23/12 (vendas22): a página do produto só tinha nome, preço e botão: nada do que a pessoa digita ("batom que muda de
+# cor", "pó compacto à prova d'água"). (produto do cadastro, como achar no nome, complemento do título, cores no estoque)
+_FICHAS = (("batom_30h", r"30h", "matte de longa duração", r"^BML-", r"\bcor (\d+) ([^\d()]+)"),
+           ("po_max_love", r"Pó Compacto", "à prova d'água", r"^PO-", r"\bcor (\d+) ([^\d()]+)"),
+           ("batom_magico", r"Batom Mágico", "muda de cor, com flor dentro", "", ""),
+           ("blush", r"Blush", "blush compacto", "", ""),
+           ("gloss_ursinho", r"Gloss Ursinho", "gloss em formato de ursinho", r"^GU-", r"Vivai ()(.+)"),
+           ("gloss_gold", r"Gold|partículas douradas", "gloss com glitter dourado", "", ""))
+
+
+def _com_ficha(lista: list[dict], prods: dict, itens: list[dict] | None = None) -> list[dict]:
+    """Junta "texto" e "resumo" a cada produto da vitrine: o que é (config/midia.json → detalhes, sem contagem de cores)
+    e, no avulso, as cores com peça agora. Kit: o que vem nele, sem cor. Qualquer erro: a lista sai como estava."""
+    try:
+        if itens is None:
+            from vendas import estoque
+            itens = estoque.itens()
+        out = []
+        for x in lista:
+            kit = bool(re.match(r"(?i)kit\b", x["nome"]))
+            achou = [f for f in _FICHAS if re.search(f[1], x["nome"])]
+            frases = []
+            for sku, _, _, codigo, rx in achou if kit else achou[:1]:
+                det = ", ".join(t.strip() for t in str((prods.get(sku) or {}).get("detalhes") or "").split(",")
+                                if t.strip() and not re.search(r"\bcores\b", t))
+                if det:
+                    frases.append(det[0].upper() + det[1:].rstrip(".") + ".")
+                if kit or not codigo:
+                    continue
+                cores = [" ".join(p for p in (m.group(2).strip(), f"({m.group(1)})" if m.group(1) else "") if p)
+                         for i in itens if re.match(codigo, str(i.get("sku"))) and int(i.get("qtd") or 0) > 0
+                         and (m := re.search(rx, str(i.get("nome") or "")))]
+                if cores:
+                    frases.append("Em estoque: " + (", ".join(cores[:-1]) + " e " if len(cores) > 1 else "") + cores[-1] + ".")
+            novo = dict(x)
+            if frases:
+                novo["texto"] = " ".join(frases)
+                if not kit:
+                    novo["resumo"] = achou[0][2]
+            out.append(novo)
+        return out
+    except Exception as ex:  # noqa: BLE001 — a ficha é um extra
+        print("ficha da vitrine falhou:", type(ex).__name__)
+        return lista
 
 
 def _slug_produto(nome: str) -> str:
@@ -2738,6 +2820,11 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
     def produto_ld(p: dict, url: str) -> dict:
         ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nome"], "image": foto_abs(p),
               "url": url}  # sem "brand": a marca é Max Love/Vivai/Febella; a Bella Lucce é quem vende (seller)
+        if p.get("texto"):
+            ld["description"] = p["texto"]
+        marcas = set(re.findall(r"Max Love|Vivai|Febella|Lua & Neve", p["nome"]))
+        if len(marcas) == 1 and not re.match(r"(?i)kit\b", p["nome"]):   # 23/12: a marca de verdade do produto
+            ld["brand"] = {"@type": "Brand", "name": marcas.pop()}
         preco = _preco_num(p.get("preco"))
         if preco:
             ld["offers"] = {"@type": "Offer", "price": f"{preco:.2f}", "priceCurrency": "BRL", "url": p["link"],
@@ -2749,20 +2836,24 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
         loja = "Mercado Livre" if NAO_PERMITE_WHATSAPP.search(link or "") else "Shopee"
         return (f"<footer>Produtos da nossa loja Bella Lucce {onde_compra(link)[0]}: a compra, o pagamento e a entrega "
                 f"são feitos pel{'o' if loja == 'Mercado Livre' else 'a'} {loja}. Preço visto em "
-                + agora.strftime("%d/%m/%Y") + "; pode mudar, confira na loja.</footer>" + CONTADOR_SITE + "</body></html>")
+                + agora.strftime("%d/%m/%Y") + "; pode mudar, confira na loja.</footer>" + ORIGEM_PRODUTO + CONTA_LOJA + CONTADOR_SITE + "</body></html>")
     feitos = []
     for p in prods:
         url = f"{SITE_URL}/nossa-loja/{p['slug']}/"
         onde, como = onde_compra(p["link"])
         desc = f"{p['nome']}: {p.get('preco') or ''}. Na nossa loja Bella Lucce {onde}."
+        if p.get("texto"):   # 23/12: o resultado da busca mostra o que é o produto
+            desc = f"{p['nome']}. {p['texto']} {p.get('preco') or ''}."
+        titulo_p = p["nome"] + (f": {p['resumo']}" if p.get("resumo") else "") + " · Bella Lucce"
         outros = "".join(f'<a class="oce" href="../{x["slug"]}/">{e(x["nome"])}</a>' for x in prods if x is not p)
-        html_p = (cabeca(f"{p['nome']} · Bella Lucce", desc, url, foto_abs(p), produto_ld(p, url))
+        html_p = (cabeca(titulo_p, desc, url, foto_abs(p), produto_ld(p, url))
                   + f'<header class="hero"><a href="../../"><img class="logo" src="../../logo.png" alt="Bella Lucce"></a>'
                   f'<p class="sobre">Bella Lucce · nossa loja</p><h1>{e(p["nome"])}</h1><div class="orn">✦</div></header>'
                   f'<section class="prod"><img src="{e(foto_abs(p), quote=True)}" alt="{e(p["nome"], quote=True)}">'
-                  f'<div><div class="preco"><b>{e(p.get("preco") or "")}</b></div>'
+                  f'<div><div class="preco">{_preco_site(e, p.get("preco"))}</div>'
+                  + (f'<p>{e(p["texto"])}</p>' if p.get("texto") else "") +
                   f'<p>Da nossa loja Bella Lucce {onde}. Você compra {como}.</p>'
-                  f'<a class="entrar" href="{e(p["link"], quote=True)}" target="_blank" rel="noopener">Comprar na nossa loja</a>'
+                  f'<a class="entrar" data-loja="{p["slug"]}" href="{e(p["link"], quote=True)}" target="_blank" rel="noopener">Comprar na nossa loja</a>'
                   f'</div></section><h2 class="sec">Mais da nossa loja</h2><nav class="outras">{outros}'
                   f'<a class="oce" href="../../promocao-maquiagem/">Promoções de maquiagem</a></nav>' + rodape(p["link"]))
         (base / p["slug"]).mkdir(parents=True, exist_ok=True)
@@ -2771,10 +2862,21 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
     cartao = lambda p, volta: (  # noqa: E731
         f'<a class="card" href="{volta}{p["slug"]}/"><div class="img"><img loading="lazy" src="{e(foto_abs(p), quote=True)}" '
         f'alt="{e(p["nome"], quote=True)}"></div><div class="loja">Bella Lucce · nossa loja</div>'
-        f'<div class="tit">{e(p["nome"])}</div><div class="preco"><b>{e(p.get("preco") or "")}</b></div>'
+        f'<div class="tit">{e(p["nome"])}</div><div class="preco">{_preco_site(e, p.get("preco"))}</div>'
         f'<div class="btn">Ver produto</div></a>')
-    fim = rodape(prods[0]["link"]) if prods else "<footer>Bella Lucce</footer>" + CONTADOR_SITE + "</body></html>"
+    fim = rodape(prods[0]["link"]) if prods else "<footer>Bella Lucce</footer>" + CONTADOR_LIMPO + CONTADOR_SITE + "</body></html>"
     for p in acabou:   # sem preço, sem oferta "em estoque" e sem botão de compra
+        # 23/12 (vendas22): o kit que só trocou de nome (mesmo link de compra) ficava com a página velha dizendo "acabou", com
+        # "Kit de Natal" no título. O endereço velho leva para a página nova; kit de Natal que saiu, depois do dia 25, para a lista.
+        novo = next((x["slug"] + "/" for x in prods if set((p.get("links") or {}).values()) & set(x["links"].values())), "")
+        if prods and (novo or (not epoca_de_natal(agora) and re.search(r"(?i)\bnatal|amigo (secreto|oculto)", p["nome"]))):
+            (base / p["slug"]).mkdir(parents=True, exist_ok=True)
+            (base / p["slug"] / "index.html").write_text(
+                f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Nossa loja Bella Lucce</title>'
+                f'<link rel="canonical" href="{SITE_URL}/nossa-loja/{novo}"><script>location.replace("../{novo}"+location.search)</script>'
+                f'<meta http-equiv="refresh" content="0;url=../{novo}"></head><body><a href="../{novo}">Ver na nossa loja</a></body></html>',
+                encoding="utf-8")
+            continue
         url = f"{SITE_URL}/nossa-loja/{p['slug']}/"
         aviso = "Fora da vitrine hoje" if p.get("em_casa") else "Acabou por enquanto"
         tem = "".join(cartao(x, "../") for x in prods)
@@ -2801,7 +2903,7 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
     cartoes = "".join(
         f'<a class="card" href="{p["slug"]}/"><div class="img"><img loading="lazy" src="{e(foto_abs(p), quote=True)}" '
         f'alt="{e(p["nome"], quote=True)}"></div><div class="loja">Bella Lucce · nossa loja</div>'
-        f'<div class="tit">{e(p["nome"])}</div><div class="preco"><b>{e(p.get("preco") or "")}</b></div>'
+        f'<div class="tit">{e(p["nome"])}</div><div class="preco">{_preco_site(e, p.get("preco"))}</div>'
         f'<div class="btn">Ver produto</div></a>' for p in prods)
     (base / "index.html").write_text(
         cabeca("Nossa loja Bella Lucce: maquiagem com preço bom", "Batom, gloss, blush, pó e lip balm da nossa loja "
@@ -2915,6 +3017,11 @@ PAGINAS_COM_NOSSA_LOJA = {"promocao-maquiagem", "promocao-shopee-beleza"}  # nos
 # cabe nele (a de R$ 50 não mostra o kit de R$ 79,90).
 PAGINAS_COM_NOSSA_LOJA |= {"presente-de-natal-para-ela", "presente-de-natal-ate-50-reais",
                            "presente-de-natal-ate-100-reais", "promocao-mercado-livre-beleza"}
+# 23/12 (vendas22): 16 das 28 visitas que o ChatGPT trouxe em 4 semanas caíram em cabelo, perfume, Amazon e skincare,
+# que não mostravam a nossa loja. Nelas a faixa vem depois das 8 primeiras ofertas: o topo segue do que a pessoa veio ver.
+NOSSA_LOJA_DEPOIS_DE = 8
+PAGINAS_NOSSA_LOJA_NO_MEIO = {"promocao-perfume", "promocao-cabelo", "promocao-skincare", "promocao-dermocosmeticos",
+                              "promocao-amazon-beleza", "promocao-magalu-beleza", "promocao-doce-beleza"}
 TETO_NOSSA_LOJA = {"presente-de-natal-ate-50-reais": 50.0, "presente-de-natal-ate-100-reais": 100.0}
 PAGINAS_FEITAS: list[tuple[str, str]] = []  # (slug, título) escritas na última rodada → links fixos na inicial
 PAGINA_CAT_MIN = 4
@@ -3086,6 +3193,12 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
                   f'Receber no WhatsApp · grupo grátis</a>' if grupo else "")
         cartoes = "".join(_cartao_estatico(o, i) for i, o in enumerate(ofs))
         nossa = _faixa_nossa_loja(e, slug) if slug in PAGINAS_COM_NOSSA_LOJA else ""
+        meio = _faixa_nossa_loja(e) if slug in PAGINAS_NOSSA_LOJA_NO_MEIO else ""   # sem slug: não mexe no feed
+        if meio:   # ocupa a largura toda da grade; "dense" não deixa buraco antes dela
+            cartoes = ("".join(_cartao_estatico(o, i) for i, o in enumerate(ofs[:NOSSA_LOJA_DEPOIS_DE]))
+                       + '<style>main{grid-auto-flow:dense}</style><div style="grid-column:1/-1;min-width:0;margin:0 -16px">'
+                       + meio + "</div>"
+                       + "".join(_cartao_estatico(o, i) for i, o in enumerate(ofs) if i >= NOSSA_LOJA_DEPOIS_DE))
         url = f"{SITE_URL}/{slug}/"
         # 15/11 (Claude): o mesmo "Mandar no WhatsApp" da /amigo-secreto/ (boca a boca de quem chega pela busca)
         from urllib.parse import quote
@@ -3119,7 +3232,7 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
 <nav class="outras" aria-label="Outras categorias">{outras}</nav>
 <p class="migalha"><a href="../">Início</a> · {e(titulo.replace(" hoje", ""))}</p>
 <footer>Preços e cupons podem mudar a qualquer momento (conferidos na data da oferta).</footer>
-{CONTADOR_SITE}
+{CONTADOR_LIMPO}{CONTADOR_SITE}
 </body></html>"""
         pasta.mkdir(parents=True, exist_ok=True)
         (pasta / "index.html").write_text(pagina, encoding="utf-8")
@@ -3234,7 +3347,7 @@ def pagina_oceane(agora: datetime | None = None) -> str:
 {blocos}
 <footer>Preços da loja oficial; podem mudar a qualquer momento — confira no site antes de comprar.</footer>
 {OCEANE_JS}
-{CONTADOR_SITE}
+{CONTADOR_LIMPO}{CONTADOR_SITE}
 </body></html>"""
     pasta = SITE / "oceane"
     pasta.mkdir(parents=True, exist_ok=True)
@@ -3261,7 +3374,7 @@ AS_FORA = re.compile(r"(?i)prot(?:etor|\.)\s*solar|fotoprotet|\bfps|acidificante
                      r"\d\s?ml\s*(?:\[[^\]]*\]\s*)?(?:[/,]\s*|\s+)\d+\s?ml|"
                      r"ureadin|antiqueda|anticaspa|absorvente|antitranspirante|desodorante (?:aerosol|roll|antitransp)|\brefil\b|\b(?:500|1000)\s?(?:ml|g)\b|"
                      r"\b1\s?(?:kg|l|litro)\b|caspa|calos|unha encravada|hemorr|íntim|intim")
-AS_JS = """<script>
+AS_JS = CONTADOR_LIMPO + """<script>
 /* contador grátis (GoatCounter, sem cookie): visita por origem (?de=) e toque em cada item/botão — sem dado pessoal */
 (function () {
   var de = "";
@@ -3643,7 +3756,7 @@ def pagina_curadoria(numero: str | None = None) -> str:
 <div class="servs">{cards}</div>
 <p class="nota">Não cobramos nada. Somos uma loja online e respondemos pelo WhatsApp assim que der. Seu número só é usado para responder o seu pedido.</p>
 <footer>Preços mudam a qualquer momento; confira na loja antes de comprar.</footer>
-{CONTADOR_SITE}
+{CONTADOR_LIMPO}{CONTADOR_SITE}
 </body></html>"""
     pasta = SITE / "curadoria"
     pasta.mkdir(parents=True, exist_ok=True)
@@ -9186,7 +9299,7 @@ def _publicar_loja(pasta, radar) -> None:
                 im.save(destino, quality=85)
             lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": shopee, "foto": f"loja/{sku}.jpg"})
         lista += _kits_shopee_site(cfg, anuncios=esgot)   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
-        _gravar_loja(radar, lista, em_casa)
+        _gravar_loja(radar, _com_ficha(lista, cfg["produtos"]), em_casa)
         return
     for sku, p in prods.items():
         foto = config.RAIZ / p.get("foto", "")
@@ -9228,7 +9341,7 @@ def _publicar_loja(pasta, radar) -> None:
     if not ferias:   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
         lista += _kits_shopee_site(cfg, anuncios=esgot)
     lista = [{c: v for c, v in x.items() if c != "_epoca"} for x in lista]
-    _gravar_loja(radar, lista, em_casa)
+    _gravar_loja(radar, _com_ficha(lista, cfg["produtos"]), em_casa)
 
 
 def _reclonar_site(pasta, git: list) -> None:
