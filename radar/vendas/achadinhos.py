@@ -4720,6 +4720,8 @@ def itens_do_foco(cfg: dict, foco: dict, so_shopee: bool = True) -> list[tuple[s
             p["links"] = {"Mercado Livre" if "mercadoli" in it["link"] else "Shopee": it["link"]}
             if it.get("anuncio") and "Shopee" in p["links"]:   # 14/12: id do anúncio na Shopee (preço de hoje e estoque do anúncio)
                 p["_shopee_id"] = str(it["anuncio"])
+            if it.get("anuncio_ml"):   # 22/12: link curto do ML não traz o número do anúncio (foco_ml lê o preço por ele)
+                p["_ml_id"] = str(it["anuncio_ml"])
             itens_est = _estoque_itens()
             ok = (all(any(i["sku"].startswith(pre) and i["qtd"] > 0 for i in itens_est) for pre in it.get("estoque") or [])
                   if tem_itens else medido_pc.get(chave, True))
@@ -4774,6 +4776,18 @@ def _foco_com_mais_vez_ao_parado(itens: list, foco: dict) -> list:
         return itens
 
 
+def _na_ordem(itens: list, foco: dict) -> list:
+    """22/12 (escala dos últimos dias do ano): foco["ordem"] = lista de ids dizendo a volta inteira, com repetição (o Batom
+    Mágico 4x em 14 posts, as peças de pouca visita 1x). Sem "ordem", vale o rodízio de sempre. Item fora da lista entra no
+    fim, para ninguém sumir por esquecimento; id que não existe é ignorado."""
+    ordem = foco.get("ordem") or []
+    por_id = {c.split(":", 1)[-1]: (c, p, ok) for c, p, ok in itens}
+    volta = [por_id[i] for i in ordem if i in por_id]
+    if not volta:
+        return _foco_com_mais_vez_ao_parado(itens, foco)   # 14/12: quem tem mais peça em casa entra 2x na volta
+    return volta + [x for c, x in por_id.items() if c not in ordem]
+
+
 def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | None:
     """1 post/dia (1ª rodada da hora do foco), alternando os itens dia a dia; item sem estoque/foto → o próximo."""
     horas = [int(h) for h in foco.get("horas") or [19]]
@@ -4789,7 +4803,7 @@ def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | N
     itens = itens_do_foco(cfg, foco)
     if not any(ok for _, _, ok in itens):
         return None
-    itens = _foco_com_mais_vez_ao_parado(itens, foco)   # 14/12: quem tem mais peça em casa entra 2x na volta
+    itens = _na_ordem(itens, foco)
     ini = datetime.strptime(foco["desde"][:16], "%Y-%m-%d %H:%M")
     if por_hora:  # nº do post = quantas horas da lista já passaram desde o início da janela (o 1º = item 1)
         hora_agora, dia, d = agora.replace(minute=0, second=0, microsecond=0), 0, ini.date()
@@ -4802,7 +4816,10 @@ def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | N
         if (ini.hour, ini.minute) >= (horas[0], 15):  # o 1º post é no 1º dia em que a hora cabe na janela → item 1
             ini += timedelta(days=1)
         dia = (agora.date() - ini.date()).days
-    _, p, _ = next(itens[(dia + i) % len(itens)] for i in range(len(itens)) if itens[(dia + i) % len(itens)][2])
+    from vendas import foco_ml   # 22/12: item com link do ML só sai com preço, estoque e situação lidos na hora
+    p = foco_ml.da_vez(itens, dia, foco, agora)
+    if p is None:
+        return None
     legenda = p["legendas"][dia % len(p["legendas"])] if p.get("legendas") else p["nome"]
     pr = promo_valendo(p, agora) or {}
     if pr:
@@ -7596,6 +7613,18 @@ def tipo_na_rodada(o: dict, out: list[dict]) -> bool:
     return (bool(t) and any(tipo_repetivel(x) == t for x in out)) or marca_na_rodada(o, out)
 
 
+def copia_espera(o: dict, out: list[dict], recentes: set[str]) -> bool:
+    """22/12 21h50 (conferidor: "shampoo 20:04 e 21:32"; o das 21h32 era cópia da referência, que passa por cima da
+    trava de tipo desde o "copia tudo" da dona, 21/12). A cópia continua sem ser barrada: a de tipo que saiu há menos
+    de TIPO_ESPACO_H/2 h, ou de tipo ou marca que já está na rodada, só dá a VEZ para as outras ofertas da fila. Sem
+    outra para a vaga, ela vai assim mesmo; se não coube, continua na fila. A cópia FIEL (ordem e hora delas) não entra."""
+    if not o.get("_copia") or o.get("_fiel"):
+        return False
+    tipos = tipos_do_post(o)
+    return (bool(tipos & set(recentes)) or any(tipos & tipos_do_post(x) for x in out)
+            or marca_na_rodada({**o, "_copia": False}, out))
+
+
 def marca_na_rodada(o: dict, out: list[dict]) -> bool:
     """22/12 (rodada das 14h: 2 Wella da Amazon às 14h04 e 14h05): variar_marcas segura a marca que JÁ saiu (2 por dia, 4 h
     entre uma e outra), mas duas da mesma marca na mesma rodada passavam. A linha própria (FONTES_SO_BELEZA), o link
@@ -7758,9 +7787,11 @@ def _lojas_antes() -> list[str]:
 def _cabe_na_troca(antes: list[str]):
     """A barata que entra respeita o que a rodada já respeitava: tipo sem repetir, teto de perfume, loja sem rajada e
     teto do dia da fonte (Shein)."""
+    recentes = tipos_recentes()
+
     def cabe(c: dict, out: list[dict], i: int) -> bool:
         outros = out[:i] + out[i + 1:]
-        if tipo_na_rodada(c, outros) or (eh_perfume_post(c) and not eh_perfume_post(out[i])):
+        if tipo_na_rodada(c, outros) or copia_espera(c, outros, recentes) or (eh_perfume_post(c) and not eh_perfume_post(out[i])):
             return False
         if loja_de(c) != loja_de(out[i]) and not loja_cabe(loja_de(c), antes + [loja_de(x) for x in out[:i]]):
             return False
@@ -7826,18 +7857,17 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
     recentes = tipos_recentes()
 
     def tipo_cabe(o: dict) -> bool:
-        # 21/12 (dona: "copia tudo"): a cópia da referência não espera vez por tipo
+        # 21/12 (dona: "copia tudo"): a cópia da referência nunca é barrada por tipo
         return bool(o.get("_copia")) or (not tipo_na_rodada(o, out) and (tipo_repetivel(o) or "") not in recentes)
-    for o in copias:
-        if len(out) >= n:
-            break
-        if o["id"] not in ids and tipo_cabe(o) and dentro_do_teto_dia([o]) and foto_ok(o):
-            out.append(o)
-            ids.add(o["id"])
-    for o in normal:
-        if len(out) >= n:
-            break
-        if o["id"] not in ids and tipo_cabe(o):
+    # 22/12 21h50: a cópia de tipo ou marca repetida dá a vez (copia_espera) e volta no fim, se sobrar vaga
+    for lista, repetida in ((copias, False), (normal, False), (copias, True)):
+        for o in lista:
+            if len(out) >= n:
+                break
+            if o["id"] in ids or not tipo_cabe(o) or (not repetida and copia_espera(o, out, recentes)):
+                continue
+            if lista is copias and not (dentro_do_teto_dia([o]) and foto_ok(o)):
+                continue
             out.append(o)
             ids.add(o["id"])
     try:  # a cópia é a MAIORIA, não tudo: loja com oferta boa na fila normal ainda entra (cota_lojas)
@@ -7851,7 +7881,9 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
                   + [o for o in normal if o["id"] not in ids and all(o["id"] != c["id"] for c in copias)])
 
         def _pode_copia(o: dict, atual: list) -> bool:
+            # 22/12 21h50: a troca de loja é opcional (a rodada já está cheia): não põe cópia de tipo que saiu há pouco
             return (bool(dentro_do_teto_dia([o])) and bool(foto_ok(o))
+                    and not copia_espera(o, [x for x in atual if x is not o], recentes)
                     and (bool(o.get("_copia")) or (not tipo_na_rodada(o, [x for x in atual if x is not o])
                                                    and (tipo_repetivel(o) or "") not in recentes)))
         atras = cota_lojas.atrasadas(canal)
@@ -9066,7 +9098,7 @@ def _publicar_loja(pasta, radar) -> None:
     radar/config/loja.json + fotos reduzidas em loja/<sku>.jpg no repositório do site."""
     from PIL import Image
 
-    from vendas import loja_ferias, midia
+    from vendas import foco_ml, loja_ferias, midia
     cfg = json.loads((config.CONFIG / "midia.json").read_text(encoding="utf-8"))
     prods = cfg["produtos"]
     _sku_do_nome = {p.get("nome"): sku for sku, p in prods.items()}
@@ -9089,6 +9121,10 @@ def _publicar_loja(pasta, radar) -> None:
             if not ok or chave in vistos or esgotado_na_vitrine(p.get("_shopee_id"), esgot):  # 27/10: item repetido no foco (mais vezes no grupo) aparece 1× só na vitrine
                 continue
             vistos.add(chave)
+            p, motivo = foco_ml.conferir(chave, p, foco)   # 22/12: no site também, nada de preço velho do ML
+            if p is None:
+                print(f"vitrine do site: {chave} fora ({motivo})", flush=True)
+                continue
             foto = config.RAIZ / p["foto"]
             nome_arq = chave.replace(":", "_").replace("kit_ml_", "kit_")
             destino = pasta / "loja" / f"{nome_arq}.jpg"
