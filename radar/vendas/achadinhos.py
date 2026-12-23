@@ -2823,10 +2823,10 @@ _LD_INICIAL = '<script type="application/ld+json">' + json.dumps({"@context": "h
 
 
 def epoca_de_natal(agora: datetime | None = None) -> bool:
-    """23/12: Natal e amigo secreto só de 1/11 a 25/12 (hora de Brasília; a nuvem está em UTC). Fora disso saem dos
+    """23/12: Natal e amigo secreto só de 31/10 (a janela do especial de Natal) a 25/12 (hora de Brasília; a nuvem está em UTC). Fora disso saem dos
     menus e títulos; as páginas continuam no mesmo endereço, com texto de presente sem data."""
     agora = agora or datetime.now(timezone(timedelta(hours=-3)))
-    return agora.month == 11 or (agora.month == 12 and agora.day <= 25)
+    return (10, 31) <= (agora.month, agora.day) <= (12, 25)
 
 
 def _links_paginas(pagina: str, ofs_amigo: bool) -> str:
