@@ -395,7 +395,25 @@ CAMA_BANHO = re.compile(r"travesseiro|almofada|len[çc]ol|edredom|toalha|coberto
                         r"t[áa]bua de passar", re.I)  # casa (antes caíam em "beleza")
 
 
+# 23/12 (fogão "Esmaltec" de R$ 520 na fila como beleza: "esmalte" casa dentro de "Esmaltec"; sofá "Linho Creme", lavadora "E
+# Secadora"): quando o PRODUTO, no começo do título, é móvel ou eletro, é casa. O que vem depois (cor, marca, uso) não muda.
+ELETRO_MOVEL = re.compile(r"^\W*(?:[\w\-]+\W+){0,2}?(?:fog[ãa]o|cooktop|geladeira|refrigerador|freezer|lavadora|lava e seca|"
+                          r"micro-?ondas|depurador|coifa|sof[áa]|colch[ãa]o|guarda-roupa|ventilador|climatizador|"
+                          r"ar-condicionado|air ?fryer|fritadeira|liquidificador|batedeira|rob[ôo] aspirador|aspirador de p[óo]|"
+                          r"panelas?|cafeteira)\b(?!.*(?:maquiagem|skin ?care|cosm[ée]tic|brinquedo|infantil|boneca|depila|unha|manicure))", re.I)
+_NAO_E_O_ELETRO = re.compile(r"^\W*(?:\w+\W+){0,2}?(?:capa|caminha|base|suporte|kit|organizador|escova|protetor|limpa|pe[çc]a|p[ée]|filtro|"
+                             r"adesivo|tapete|forma|para|p/)\b", re.I)
+
+
 def _grupo_final(g: str, titulo: str) -> str:
+    """A categoria pelo título; eletro e móvel que uma palavra solta jogou em beleza, cabelo ou perfume volta para casa."""
+    r = _grupo_pelo_titulo(g, titulo)
+    if r in ("beleza", "cabelo", "perfume") and ELETRO_MOVEL.search(titulo or "") and not _NAO_E_O_ELETRO.search(titulo or ""):
+        return "casa"
+    return r
+
+
+def _grupo_pelo_titulo(g: str, titulo: str) -> str:
     """Refina a categoria pelo título: perfume vira aba própria; categoria genérica tenta pelas palavras."""
     # 13/11 (Rita 09/10: "perfume de roupa (Comfort) na categoria perfume"): cheiro de roupa/casa é CASA (o aroma de casa
     # bonita que a dona liberou em 07/10), não perfume de gente — senão sai com gancho e teto de perfume
