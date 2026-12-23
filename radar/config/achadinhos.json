@@ -104,22 +104,9 @@
     "teto_rodada": 4,
     "teste_menos_posts": {
       "ligado": true,
-      "de": "2026-11-30",
-      "ate": "2026-12-07",
-      "cotas_hora": {
-        "9": 2,
-        "10": 1,
-        "11": 2,
-        "12": 2,
-        "13": 2,
-        "15": 2,
-        "16": 1,
-        "17": 2,
-        "18": 3,
-        "19": 3,
-        "20": 3,
-        "21": 2
-      },
+      "de": "2026-12-23",
+      "ate": "2027-12-31",
+      "cotas_hora": {"8": 1, "9": 2, "10": 1, "11": 2, "12": 2, "13": 2, "14": 1, "15": 2, "16": 1, "17": 2, "18": 2, "19": 3, "20": 2, "21": 2},
       "antes_cotas_hora": {
         "8": 1,
         "9": 3,
@@ -140,6 +127,7 @@
       "base_cliques_shopee_14d": 38,
       "base_pedidos_shopee_14d": 0,
       "base_posts_por_dia": 43,
+      "nota": "religado em 23/12; ver 2026-12-23-grupo-saidas",
       "quem": "dona 30/11 00h35 (cartão grupo_menos_posts_2911, 'Sim, pode'): 25 posts/dia por 7 dias, só os mais fortes; comparar cliques com a base. Passou de 07/12 (ou ligado=false) o ritmo volta sozinho para antes_cotas_hora."
     }
   },
