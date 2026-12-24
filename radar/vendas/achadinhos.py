@@ -4900,6 +4900,8 @@ def itens_do_foco(cfg: dict, foco: dict, so_shopee: bool = True) -> list[tuple[s
                 p["_ml_id"] = str(it["anuncio_ml"])
             itens_est = _estoque_itens()
             ok = (all(any(i["sku"].startswith(pre) and i["qtd"] > 0 for i in itens_est) for pre in it.get("estoque") or [])
+                  and len({i["sku"] for i in itens_est if i["qtd"] > 0 and i["sku"].startswith(tuple(it.get("estoque") or []))})
+                  >= int(it.get("cores_minimas") or 0)
                   if tem_itens else medido_pc.get(chave, True))
         else:
             continue
