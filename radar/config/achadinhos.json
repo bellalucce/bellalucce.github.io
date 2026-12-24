@@ -1,146 +1,175 @@
 {
-  "cobertura_pc": {"ligado": true},
-  "site": "https://bellalucce.github.io",
-  "natal_decoracao_liberada": false,
-  "links_curtos": [
-    "mercadolivre",
-    "awin",
-    "amazon"
-  ],
-  "grupo_whatsapp": "https://chat.whatsapp.com/FP5rvWWv8Yt0RSxpUGohyi",
-  "whatsapp_loja": "+55 44 99182-5142",
-  "grupo_nome": "Promos VIP",
-  "grupo_nome_alt": [
-    "PROMOS DE BELEZA VIP",
-    "Achadinhos de Beleza",
-    "Achadinhos Bella Lucce"
-  ],
-  "canal_nome": "Promos VIP ✨",
-  "canal_nome_alt": [
-    "PROMOS DE BELEZA VIP"
-  ],
-  "canais_pausados_sem_seguidor": false,
-  "canais_seguidores_da_casa": {
-    "telegram": 1,
-    "whatsapp_canal": 0
-  },
-  "grupo_quem": "nuvem",
-  "aviso_preco_substitui_fixada": true,
-  "so_feminino_ate": "2099-12-31",
-  "telegram": "",
-  "posts_por_rodada": 6,
-  "intervalo_entre_posts_s": [
-    70,
-    140
-  ],
-  "atraso_inicial_s": [
-    20,
-    150
-  ],
-  "copiar_referencias": {
-    "ligado": true,
-    "fiel": {
-      "ligado": true,
-      "grupos": ["Clube Delas Promo"],
-      "atraso_min": 60,
-      "tolerancia_min": 40,
-      "max_rodada": 6,
-      "quem": "dona 21/12 13h25 (voz): 'copia de um grupo, copia tudo. Só muda o nosso link'. Clube Delas: o mais variado (casa, moda, beleza, perfume, eletrônico) e com Mercado Livre, Amazon e Shopee. Só barra link/preço/réplica/adulto (vendas/copia_fiel.py)"
-    },
-    "quem": "dona 05/11 21h55: copiar a maioria das ofertas das referências, só trocando pelo nosso link, até ela gostar. Dona 15/11 12h06: \"As postagens no grupo de hoje eu gostei bastante, siga isso de olhar nos grupos e copiar as promoções\" = fica ligado, sem prazo"
-  },
+ "cobertura_pc": {
+  "ligado": true
+ },
+ "site": "https://bellalucce.github.io",
+ "natal_decoracao_liberada": false,
+ "links_curtos": [
+  "mercadolivre",
+  "awin",
+  "amazon"
+ ],
+ "grupo_whatsapp": "https://chat.whatsapp.com/FP5rvWWv8Yt0RSxpUGohyi",
+ "whatsapp_loja": "+55 44 99182-5142",
+ "grupo_nome": "Promos VIP",
+ "grupo_nome_alt": [
+  "PROMOS DE BELEZA VIP",
+  "Achadinhos de Beleza",
+  "Achadinhos Bella Lucce"
+ ],
+ "canal_nome": "Promos VIP ✨",
+ "canal_nome_alt": [
+  "PROMOS DE BELEZA VIP"
+ ],
+ "canais_pausados_sem_seguidor": false,
+ "canais_seguidores_da_casa": {
+  "telegram": 1,
+  "whatsapp_canal": 0
+ },
+ "grupo_quem": "nuvem",
+ "aviso_preco_substitui_fixada": true,
+ "so_feminino_ate": "2099-12-31",
+ "telegram": "",
+ "posts_por_rodada": 6,
+ "intervalo_entre_posts_s": [
+  70,
+  140
+ ],
+ "atraso_inicial_s": [
+  20,
+  150
+ ],
+ "copiar_referencias": {
+  "ligado": true,
+  "fiel": {
+   "ligado": true,
+   "grupos": [
+    "Clube Delas Promo"
+   ],
+   "atraso_min": 60,
+   "tolerancia_min": 40,
+   "max_rodada": 6
+  }
+ },
+ "horario": [
+  8,
+  22
+ ],
+ "intervalo_rodada_min": 15,
+ "horario_hoje": {
+  "dia": "2026-11-02",
   "horario": [
-    8,
-    22
+   8,
+   24
+  ]
+ },
+ "ritmo": {
+  "ligado": true,
+  "ofertas_por_dia": 9,
+  "horarios": [
+   "09:00",
+   "12:00",
+   "17:00",
+   "20:00"
   ],
-  "intervalo_rodada_min": 15,
-  "horario_hoje": {
-    "dia": "2026-11-02",
-    "horario": [
-      8,
-      24
-    ]
+  "janela_min": 45,
+  "por_produto_dia": 1,
+  "repetir_forte": false,
+  "fluxo_grande": [
+   "telegram"
+  ],
+  "resumo": true,
+  "resumo_hora": "20:00",
+  "resumo_qtd": 5,
+  "cotas_hora": {
+   "8": 2,
+   "9": 2,
+   "10": 1,
+   "11": 3,
+   "12": 3,
+   "13": 3,
+   "14": 3,
+   "15": 4,
+   "16": 3,
+   "17": 3,
+   "18": 4,
+   "19": 4,
+   "20": 4,
+   "21": 4
   },
-  "ritmo": {
-    "ligado": true,
-    "ofertas_por_dia": 9,
-    "horarios": [
-      "09:00",
-      "12:00",
-      "17:00",
-      "20:00"
-    ],
-    "janela_min": 45,
-    "por_produto_dia": 1,
-    "repetir_forte": false,
-    "fluxo_grande": [
-      "telegram"
-    ],
-    "resumo": true,
-    "resumo_hora": "20:00",
-    "resumo_qtd": 5,
-    "cotas_hora": {
-      "8": 2,
-      "9": 2,
-      "10": 1,
-      "11": 3,
-      "12": 3,
-      "13": 3,
-      "14": 3,
-      "15": 4,
-      "16": 3,
-      "17": 3,
-      "18": 4,
-      "19": 4,
-      "20": 4,
-      "21": 4
-    },
-    "teto_hora": 4,
-    "espalhar_2012": {
-      "quem": "20/12 22h20 Gustavo (dono): 'é pra atingir a meta… dar seus pulos'. Mesmo total do dia (43 ofertas, mix e mínimo de 10 Magalu + 10 Amazon intactos), só espalhado: pico de 5 por hora às 19-21h (saídas logo depois de hora com 4+ ofertas) virou no máximo 4 (a noite segue a mais forte: 16 de 43; a manhã das 8-10h segue com 5, estudo de 10/11); as horas de 1 oferta à tarde (14h, 16h) recebem o que saiu da noite; teto_hora 6 -> 4. Voltar = copiar antes_cotas_hora e antes_teto_hora (cópia: config/achadinhos.json.antes_atingir_2012).",
-      "antes_cotas_hora": {"8": 1, "9": 3, "10": 1, "11": 3, "12": 4, "13": 3, "14": 1, "15": 4, "16": 1, "17": 3, "18": 4, "19": 5, "20": 5, "21": 5},
-      "antes_teto_hora": 6
-    },
-    "espalhar_na_hora": true,
-    "teto_rodada": 4,
-    "teste_menos_posts": {
-      "ligado": true,
-      "de": "2026-12-23",
-      "ate": "2027-12-31",
-      "cotas_hora": {"8": 1, "9": 2, "10": 1, "11": 2, "12": 2, "13": 2, "14": 1, "15": 2, "16": 1, "17": 2, "18": 2, "19": 3, "20": 2, "21": 2},
-      "antes_cotas_hora": {
-        "8": 1,
-        "9": 3,
-        "10": 1,
-        "11": 3,
-        "12": 4,
-        "13": 3,
-        "14": 1,
-        "15": 4,
-        "16": 1,
-        "17": 3,
-        "18": 4,
-        "19": 5,
-        "20": 5,
-        "21": 5
-      },
-      "base_cliques_22_a_28_11": 7,
-      "base_cliques_shopee_14d": 38,
-      "base_pedidos_shopee_14d": 0,
-      "base_posts_por_dia": 43,
-      "nota": "religado em 23/12; ver 2026-12-23-grupo-saidas",
-      "quem": "dona 30/11 00h35 (cartão grupo_menos_posts_2911, 'Sim, pode'): 25 posts/dia por 7 dias, só os mais fortes; comparar cliques com a base. Passou de 07/12 (ou ligado=false) o ritmo volta sozinho para antes_cotas_hora."
-    }
+  "teto_hora": 4,
+  "espalhar_2012": {
+   "antes_cotas_hora": {
+    "8": 1,
+    "9": 3,
+    "10": 1,
+    "11": 3,
+    "12": 4,
+    "13": 3,
+    "14": 1,
+    "15": 4,
+    "16": 1,
+    "17": 3,
+    "18": 4,
+    "19": 5,
+    "20": 5,
+    "21": 5
+   },
+   "antes_teto_hora": 6
   },
-  "mix_noite": {
-    "ligado": true,
-    "de": 18,
-    "ate": 21,
-    "teto": 60,
-    "fracao": 0.6
-  },
-  "extensao": {
-    "planilhas_shopee": true
-  },
-  "meta_vaga_extra": true
+  "espalhar_na_hora": true,
+  "teto_rodada": 4,
+  "teste_menos_posts": {
+   "ligado": true,
+   "de": "2026-12-23",
+   "ate": "2027-12-31",
+   "cotas_hora": {
+    "8": 1,
+    "9": 2,
+    "10": 1,
+    "11": 2,
+    "12": 2,
+    "13": 2,
+    "14": 1,
+    "15": 2,
+    "16": 1,
+    "17": 2,
+    "18": 2,
+    "19": 3,
+    "20": 2,
+    "21": 2
+   },
+   "antes_cotas_hora": {
+    "8": 1,
+    "9": 3,
+    "10": 1,
+    "11": 3,
+    "12": 4,
+    "13": 3,
+    "14": 1,
+    "15": 4,
+    "16": 1,
+    "17": 3,
+    "18": 4,
+    "19": 5,
+    "20": 5,
+    "21": 5
+   },
+   "base_cliques_22_a_28_11": 7,
+   "base_cliques_shopee_14d": 38,
+   "base_pedidos_shopee_14d": 0,
+   "base_posts_por_dia": 43
+  }
+ },
+ "mix_noite": {
+  "ligado": true,
+  "de": 18,
+  "ate": 21,
+  "teto": 60,
+  "fracao": 0.6
+ },
+ "extensao": {
+  "planilhas_shopee": true
+ },
+ "meta_vaga_extra": true
 }
