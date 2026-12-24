@@ -844,10 +844,19 @@ def pontuar(o: dict) -> float:
     return round(max(0.0, min(100.0, p)), 1)
 
 
+def _mais_vendidos_na_frente() -> set:
+    """23/12 (dona): ids dos mais vendidos com melhor comissão. Protegido: módulo ausente ou com erro = ordem de antes."""
+    try:
+        from vendas import mais_vendidos
+        return mais_vendidos.frente()
+    except Exception:  # noqa: BLE001 — a preferência nunca para a rodada
+        return set()
+
+
 def chave_ordem_fila(o: dict, frente: set | frozenset = frozenset()) -> tuple:
-    """Ordem dentro de cada vaga da fila: 1º o que as referências postaram, 2º o GOSTO da dona (15/12: bolsa bonita antes
+    """Ordem dentro de cada vaga da fila: antes de tudo os mais_vendidos (23/12); 1º o que as referências postaram, 2º o GOSTO da dona (15/12: bolsa bonita antes
     de pasta de dente; config/gosto_dona.json), 3º marca conhecida, 4º comissão maior, 5º mais R$ por venda."""
-    return (o["id"] not in frente, -gosto_dona.nivel(o), not marca_conhecida(o), -faixa_comissao(o),
+    return (o["id"] not in _mais_vendidos_na_frente(), o["id"] not in frente, -gosto_dona.nivel(o), not marca_conhecida(o), -faixa_comissao(o),
             -min(int(ganho_afiliado(o) // 15), 2))
 
 
