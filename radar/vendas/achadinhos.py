@@ -4828,8 +4828,29 @@ def foco_loja(agora: datetime | None = None, cfg: dict | None = None) -> dict | 
     f = cfg.get("foco_loja") or {}
     agora_txt = (agora or datetime.now()).strftime("%Y-%m-%d %H:%M")
     if f.get("itens") and f.get("desde", "") <= agora_txt <= f.get("ate", ""):
-        return _foco_do_dia(f, agora_txt)
+        return _cartao_da_vez(_foco_do_dia(f, agora_txt))
     return None
+
+
+def _cartao_da_vez(foco: dict) -> dict:
+    """24/12: item com `reservas` = [{"foto", "estoque"}]: se uma peça do cartão principal zerou, sai a 1ª reserva com
+    todas as peças em casa. Nenhuma serve: fica o principal, que não sai por falta de peça. No servidor (sem estoque) vale
+    o que o PC escolheu e mandou (nuvem._midia_para_servidor). Não mexe no arquivo."""
+    if not any(it.get("reservas") for it in foco["itens"]):
+        return foco
+    tem = [i["sku"] for i in _estoque_itens() if i["qtd"] > 0]
+    if not tem:
+        return foco
+
+    def _cabe(c: dict) -> bool:
+        return bool(c.get("estoque")) and all(any(s.startswith(p) for s in tem) for p in c["estoque"])
+
+    def _item(it: dict) -> dict:
+        if not it.get("reservas") or _cabe(it):
+            return it
+        r = next((r for r in it["reservas"] if _cabe(r) and (config.RAIZ / r["foto"]).is_file()), None)
+        return {**it, "foto": r["foto"], "estoque": r["estoque"]} if r else it
+    return {**foco, "itens": [_item(it) for it in foco["itens"]]}
 
 
 def _foco_do_dia(foco: dict, agora_txt: str) -> dict:
