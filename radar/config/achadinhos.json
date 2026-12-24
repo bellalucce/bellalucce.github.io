@@ -171,5 +171,6 @@
  "extensao": {
   "planilhas_shopee": true
  },
+ "origem_grupo": true,
  "meta_vaga_extra": true
 }
