@@ -7793,12 +7793,15 @@ def copia_espera(o: dict, out: list[dict], recentes: set[str]) -> bool:
     """22/12 21h50 (conferidor: "shampoo 20:04 e 21:32"; o das 21h32 era cópia da referência, que passa por cima da
     trava de tipo desde o "copia tudo" da dona, 21/12). A cópia continua sem ser barrada: a de tipo que saiu há menos
     de TIPO_ESPACO_H/2 h, ou de tipo ou marca que já está na rodada, só dá a VEZ para as outras ofertas da fila. Sem
-    outra para a vaga, ela vai assim mesmo; se não coube, continua na fila. A cópia FIEL (ordem e hora delas) não entra."""
+    outra para a vaga, ela vai assim mesmo; se não coube, continua na fila. A cópia FIEL (ordem e hora delas) não entra.
+    24/12 (dona, 23/12: "menos repetição de marca (Wella)"): a cópia de marca que já saiu MARCA_DIA_MAX vezes hoje também."""
     if not o.get("_copia") or o.get("_fiel"):
         return False
     tipos = tipos_do_post(o)
     return (bool(tipos & set(recentes)) or any(tipos & tipos_do_post(x) for x in out)
-            or marca_na_rodada({**o, "_copia": False}, out))
+            or marca_na_rodada({**o, "_copia": False}, out)
+            or (o.get("fonte") not in FONTES_SO_BELEZA
+                and marcas_postadas_hoje().get(marca_do_post(o.get("titulo") or ""), (0,))[0] >= MARCA_DIA_MAX))
 
 
 def marca_na_rodada(o: dict, out: list[dict]) -> bool:
