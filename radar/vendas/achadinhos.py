@@ -9398,6 +9398,23 @@ def _copiar_sem_nome(origem, destino) -> None:
 
 
 
+def _copiar_config_publica(origem, destino) -> None:
+    """23/12: a configuração vai para o repositório PÚBLICO (é de lá que o servidor a lê) sem as anotações "quem" e "nota",
+    que trazem falas da dona. O arquivo do PC fica como está. Configuração estragada: vale a cópia que já estava lá."""
+    from pathlib import Path
+
+    def sem(x):
+        if isinstance(x, dict):
+            return {k: sem(v) for k, v in x.items() if not (k in ("quem", "nota") and isinstance(v, str))}
+        return [sem(v) for v in x] if isinstance(x, list) else x
+    try:
+        limpa = sem(json.loads(Path(origem).read_text(encoding="utf-8")))
+    except ValueError as e:
+        print(f"configuração do grupo estragada, não publiquei: {e}")
+        return
+    Path(destino).write_text(json.dumps(limpa, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 def leitura_depois_do_envio(u, enviado_ts: float) -> bool:
     """A leitura mais nova (texto ISO do banco) é posterior ao último envio do ml.json? Sem leitura válida = não."""
     try:
@@ -9436,7 +9453,7 @@ def publicar_site() -> str:
     _copiar_sem_nome(Path(__file__).with_name("traducao_nome.json"), radar / "vendas" / "traducao_nome.json")  # dicionário que viaja com o código
     if (config.CONFIG / "gosto_dona.json").exists():
         _copiar_sem_nome(config.CONFIG / "gosto_dona.json", radar / "config" / "gosto_dona.json")
-    shutil.copyfile(config.CONFIG / "achadinhos.json", radar / "config" / "achadinhos.json")
+    _copiar_config_publica(config.CONFIG / "achadinhos.json", radar / "config" / "achadinhos.json")
     af =config.segredos().get("afiliados") or {}
     publicos = {k: af[k] for k in ("amazon_tag", "magalu_loja", "ml_tool", "ml_etiqueta", "shopee_id") if k in af}
     (radar / "config" / "afiliados.json").write_text(json.dumps(publicos, indent=1), encoding="utf-8")

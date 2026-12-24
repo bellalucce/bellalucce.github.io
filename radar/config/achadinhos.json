@@ -1,7 +1,7 @@
 {
   "cobertura_pc": {"ligado": true},
   "site": "https://bellalucce.github.io",
-  "natal_decoracao_liberada": true,
+  "natal_decoracao_liberada": false,
   "links_curtos": [
     "mercadolivre",
     "awin",
