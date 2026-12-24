@@ -3527,6 +3527,19 @@ def kits_amigo_secreto(pasta=None, agora: datetime | None = None) -> list[dict]:
     return _as_fotos(kits + avulsos, pasta)
 
 
+def _foto_no_site(fonte, destino) -> None:
+    """24/12: grava a foto reduzida no site quando o CONTEÚDO muda. Por data, trocar para um cartão mais velho deixava o
+    anterior no ar (até com cor zerada). Igual: não regrava, e o site não reenvia à toa."""
+    import io
+    from PIL import Image
+    im = Image.open(fonte).convert("RGB")
+    im.thumbnail((500, 500))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=85)
+    if not destino.exists() or destino.read_bytes() != b.getvalue():
+        destino.write_bytes(b.getvalue())
+
+
 def _as_fotos(out: list[dict], pasta=None) -> list[dict]:
     """Grava as fotos reduzidas em <pasta>/loja/as_<chave>.jpg e troca o caminho (sem pasta: devolve como veio)."""
     if pasta is not None:
@@ -3535,10 +3548,7 @@ def _as_fotos(out: list[dict], pasta=None) -> list[dict]:
         for it in out:
             nome_arq = "as_" + re.sub(r"\W+", "_", it["chave"])
             fonte, destino = config.RAIZ / it["foto"], pasta / "loja" / f"{nome_arq}.jpg"
-            if not destino.exists() or destino.stat().st_mtime < fonte.stat().st_mtime:
-                im = Image.open(fonte).convert("RGB")
-                im.thumbnail((500, 500))
-                im.save(destino, quality=85)
+            _foto_no_site(fonte, destino)
             it["foto"] = f"loja/{nome_arq}.jpg"
     return out
 
@@ -9331,10 +9341,7 @@ def _publicar_loja(pasta, radar) -> None:
             foto = config.RAIZ / p["foto"]
             nome_arq = chave.replace(":", "_").replace("kit_ml_", "kit_")
             destino = pasta / "loja" / f"{nome_arq}.jpg"
-            if not destino.exists() or destino.stat().st_mtime < foto.stat().st_mtime:
-                im = Image.open(foto).convert("RGB")
-                im.thumbnail((500, 500))
-                im.save(destino, quality=85)
+            _foto_no_site(foto, destino)
             lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": p["links"], "foto": f"loja/{nome_arq}.jpg"})
         # 15/10 ~20h (dona aprovou e mudou na Shopee: glosses a R$ 16,90 até 31/10, "mostrar no site"): DEPOIS dos itens do
         # foco entram os produtos com promoção da Shopee valendo e estoque — só a vitrine do site; o post do grupo segue o foco
@@ -9348,10 +9355,7 @@ def _publicar_loja(pasta, radar) -> None:
                     or esgotado_na_vitrine(_id_shopee({"links": shopee}), esgot):
                 continue
             destino = pasta / "loja" / f"{sku}.jpg"
-            if not destino.exists() or destino.stat().st_mtime < foto.stat().st_mtime:
-                im = Image.open(foto).convert("RGB")
-                im.thumbnail((500, 500))
-                im.save(destino, quality=85)
+            _foto_no_site(foto, destino)
             lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": shopee, "foto": f"loja/{sku}.jpg"})
         lista += _kits_shopee_site(cfg, anuncios=esgot)   # 14/12: kits da Shopee com peça, só na vitrine do site (nunca no grupo)
         _gravar_loja(radar, _com_ficha(lista, cfg["produtos"]), em_casa)
@@ -9361,10 +9365,7 @@ def _publicar_loja(pasta, radar) -> None:
         if not (p.get("links") and foto.is_file() and midia.tem_estoque(sku)) or esgotado_na_vitrine(_id_shopee(p), esgot):
             continue
         destino = pasta / "loja" / f"{sku}.jpg"
-        if not destino.exists() or destino.stat().st_mtime < foto.stat().st_mtime:
-            im = Image.open(foto).convert("RGB")
-            im.thumbnail((500, 500))
-            im.save(destino, quality=85)
+        _foto_no_site(foto, destino)
         lista.append({"nome": p["nome"], "preco": preco_loja_site(p), "links": p["links"], "foto": f"loja/{sku}.jpg"})
     # 06/10 (Kátia, dona: "impulsiona os KITS no ML"): os kits do ML entram na vitrine do SITE (não é WhatsApp/Telegram;
     # anúncio próprio, sem etiqueta de afiliado) — só os ativos com estoque disponível no Hermes
@@ -9379,10 +9380,7 @@ def _publicar_loja(pasta, radar) -> None:
         if k.get("ativo") is False or not (foto.is_file() and disp.get(k["mlb"], 0) > 0):  # 06/10: Íngrid reprovou
             continue
         destino = pasta / "loja" / f"kit_{k['mlb']}.jpg"
-        if not destino.exists() or destino.stat().st_mtime < foto.stat().st_mtime:
-            im = Image.open(foto).convert("RGB")
-            im.thumbnail((500, 500))
-            im.save(destino, quality=85)
+        _foto_no_site(foto, destino)
         item = {"nome": k["nome"], "preco": k.get("preco", ""), "foto": f"loja/kit_{k['mlb']}.jpg",
                 "links": {"Mercado Livre": f"https://produto.mercadolivre.com.br/{k['mlb'][:3]}-{k['mlb'][3:]}"}}
         # 24/11 10h59 (Claude): os kits de amigo secreto (grupo: true, até grupo_ate) eram os últimos de 16 na faixa
