@@ -38,5 +38,69 @@
    "Shopee": "https://shopee.com.br/product/254425847/58224372976"
   },
   "em_casa": false
+ },
+ {
+  "nome": "Kit Maquiagem 3 itens: Blush Vivai + Batom Mágico de Flor + Gloss Ursinho Chaveiro",
+  "foto": "loja/item_kit_natal_22599873842.jpg",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/22599873842"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Kit Blush Vivai UniBlush + Gloss Ursinho Chaveiro Vivai",
+  "foto": "loja/item_kit_blush_gloss_58275578193.jpg",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58275578193"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Gloss Mágico Gold Febella",
+  "foto": "loja/item_gloss_gold_58250636573.jpg",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58250636573"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Batom Mágico Lua & Neve",
+  "foto": "loja/item_batom_magico_23394645090.jpg",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23394645090"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Pó Compacto Matte Max Love 207",
+  "foto": "loja/item_po207_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5448216063-po-compacto-max-love-matte-prova-dagua-10g-vitamina-e-207-bege-medio-_JM"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Batom Líquido Matte Max Love 30h 603",
+  "foto": "loja/item_batom603_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-8015913498"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Kit 3 Gloss Ursinho Chaveiro Vivai",
+  "foto": "loja/item_kit_3ursinhos_23495367538.jpg",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23495367538"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Kit Pó Compacto 207 + Batom Matte 30h 603 Max Love",
+  "foto": "loja/item_po207_603_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5578300633-kit-po-compacto-207-e-batom-matte-30h-603-max-love-presente-_JM"
+  },
+  "em_casa": false
  }
 ]
