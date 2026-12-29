@@ -4679,11 +4679,8 @@ def legenda_post(o: dict, n: int = 0, recentes: list[str] | None = None, marcar:
         linhas.append(LINHA_CARRINHO_AMAZON)
     if so_prime:
         return "\n".join(linhas + ["", f"_Não é Prime? Dá pra testar grátis por 30 dias:_ {PRIME_TESTE}"])
-    if n % 5 == 4:  # como os grupos grandes: de vez em quando pede indicação (crescimento sem pegar número de ninguém)
-        # 26/11 04h57: direto na /grupo/ com a origem (a home pedia 1 clique a mais e a visita caía em "direto"); a
-        # indicação é a porta que mais converte (descrição do grupo: 6 visitas, 3 toques em 30 dias)
-        linhas += ["", f"💌 Indique pra uma amiga: {canais().get('site', SITE_URL).rstrip('/')}/grupo/?de=indique"]
-    elif n % 5 == 2 and not o.get("cupom") and (c := _cupom_shopee_manha(o)):
+    # 29/12 0h11 (dona): nada de indicação dentro do grupo ("Eu não quero nada disso"); saiu a linha "Indique pra uma amiga"
+    if n % 5 == 2 and not o.get("cupom") and (c := _cupom_shopee_manha(o)):
         linhas += ["", f"🎟️ Resgate os cupons do dia: {c}"]
     return "\n".join(linhas)
 
