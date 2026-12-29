@@ -5039,7 +5039,8 @@ def _post_do_foco(cfg: dict, foco: dict, agora: datetime) -> tuple[str, str] | N
         linhas = [f"*{chamada_loja(p.get('chamada'), agora)}*", "", f"🛍️ {legenda}"]
         if p.get("preco"):   # 22/12: o preço de hoje da API no lugar do escrito à mão (no servidor, sem leitura, fica o escrito)
             linhas += ["", f"💰 {preco_loja_site({**p, 'promo': None}, agora)}"]
-    linhas += ["", f"🛒 *Compre aqui:* {url}", "", "_Produto da loja Bella Lucce, notificado na ANVISA._"]
+    from vendas.anvisa_frase import rodape   # 29/12: a frase da Anvisa só na peça com número lido no rótulo
+    linhas += ["", f"🛒 *Compre aqui:* {url}", "", rodape(p.get("nome"), legenda)]
     return "\n".join(linhas), str(config.RAIZ / p["foto"])
 
 
@@ -5184,7 +5185,8 @@ def post_da_loja(agora: datetime | None = None) -> tuple[str, str] | None:
         if p.get("preco"):
             linhas += ["", f"💰 {p['preco']}"]
         linhas += ["", f"🛒 *Compre aqui:* {next(iter(p['links'].values()))}"]
-    linhas += ["", "_Produto da loja Bella Lucce, notificado na ANVISA._"]
+    from vendas.anvisa_frase import rodape   # 29/12: a frase da Anvisa só na peça com número lido no rótulo
+    linhas += ["", rodape(p.get("nome"), legenda)]
     return "\n".join(linhas), str(config.RAIZ / p["foto"])
 
 
