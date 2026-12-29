@@ -1,54 +1,219 @@
 [
  {
-  "nome": "Gloss Ursinho Chaveiro Vivai",
-  "preco": "R$ 18,00 na Shopee (de R$ 22,78)",
+  "nome": "Gloss Mágico Gold Febella",
+  "preco": "R$ 19,25 cada (Shopee)",
   "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/22594698859",
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-7716498590"
+   "Shopee": "https://shopee.com.br/product/254425847/58250636573"
   },
-  "foto": "loja/gloss_ursinho.jpg",
-  "texto": "Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa. Em estoque: Lilac Glow, Perolado, Pink Barbie e Rosé.",
-  "resumo": "gloss em formato de ursinho"
- },
- {
-  "nome": "Batom Mágico Lua & Neve (muda de cor)",
-  "preco": "R$ 19,90 na Shopee (de R$ 21,87)",
-  "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/23394645090",
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5606922939"
-  },
-  "foto": "loja/batom_magico.jpg",
-  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo.",
-  "resumo": "muda de cor, com flor dentro"
- },
- {
-  "nome": "Gloss Mágico Febella com partículas douradas",
-  "preco": "R$ 19,25 na Shopee (de R$ 25,00)",
-  "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/58250636573",
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5577731155"
-  },
-  "foto": "loja/gloss_gold.jpg",
+  "foto": "loja/item_gloss_gold_58250636573.jpg",
   "texto": "Gloss com glitter dourado, brilho intenso.",
   "resumo": "gloss com glitter dourado"
  },
  {
-  "nome": "Blush Vivai UniBlush",
-  "preco": "R$ 15,58 na Shopee (de R$ 16,40)",
+  "nome": "Gloss Ursinho Chaveiro Vivai",
+  "preco": "R$ 18,00 cada (Shopee)",
   "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/23893980551",
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5577740743"
+   "Shopee": "https://shopee.com.br/product/254425847/22594698859"
   },
-  "foto": "loja/blush.jpg",
+  "foto": "loja/item_gloss_ursinho_22594698859.jpg",
+  "texto": "Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa. Em estoque: Lilac Glow, Perolado, Pink Barbie e Rosé.",
+  "resumo": "gloss em formato de ursinho"
+ },
+ {
+  "nome": "Blush Vivai UniBlush",
+  "preco": "R$ 15,58 cada (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23893980551"
+  },
+  "foto": "loja/item_blush_23893980551.jpg",
   "texto": "Blush compacto.",
   "resumo": "blush compacto"
+ },
+ {
+  "nome": "Batom Mágico Lua & Neve",
+  "preco": "R$ 19,90 cada (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23394645090"
+  },
+  "foto": "loja/item_batom_magico_23394645090.jpg",
+  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo.",
+  "resumo": "muda de cor, com flor dentro"
+ },
+ {
+  "nome": "Kit Maquiagem 3 itens: Blush Vivai + Batom Mágico de Flor + Gloss Ursinho Chaveiro",
+  "preco": "R$ 42,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/22599873842"
+  },
+  "foto": "loja/item_kit_natal_22599873842.jpg",
+  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Blush compacto. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit Blush Vivai UniBlush + Gloss Ursinho Chaveiro Vivai",
+  "preco": "R$ 28,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58275578193"
+  },
+  "foto": "loja/item_kit_blush_gloss_58275578193.jpg",
+  "texto": "Blush compacto. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit 3 Gloss Ursinho Chaveiro Vivai",
+  "preco": "R$ 42,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/23495367538"
+  },
+  "foto": "loja/item_kit_3ursinhos_23495367538.jpg",
+  "texto": "Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit 2 Gloss Ursinho Chaveiro Vivai",
+  "preco": "R$ 32,49 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/22995372765"
+  },
+  "foto": "loja/item_kit_2ursinhos_22995372765.jpg",
+  "texto": "Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit Batom Mágico Lua & Neve + Gloss Mágico Gold Febella",
+  "preco": "R$ 33,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58221148344"
+  },
+  "foto": "loja/item_kit_magico_gold_58221148344.jpg",
+  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Gloss com glitter dourado, brilho intenso."
+ },
+ {
+  "nome": "Kit Gloss Ursinho Chaveiro Vivai + Batom Mágico Lua & Neve",
+  "preco": "R$ 31,41 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58221960554"
+  },
+  "foto": "loja/item_kit_ursinho_magico_58221960554.jpg",
+  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit 2 Blush Vivai UniBlush",
+  "preco": "R$ 25,20 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58275266932"
+  },
+  "foto": "loja/item_kit_2blush_58275266932.jpg",
+  "texto": "Blush compacto."
+ },
+ {
+  "nome": "Kit Pó Compacto Matte Max Love 207 + Gloss Mágico Gold Febella",
+  "preco": "R$ 26,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58275262630"
+  },
+  "foto": "loja/item_kit_po_gold_58275262630.jpg",
+  "texto": "Pó compacto matte à prova d'água, com vitamina E. Gloss com glitter dourado, brilho intenso."
+ },
+ {
+  "nome": "Kit Pó Compacto Matte Max Love 207 + Gloss Ursinho Chaveiro Vivai",
+  "preco": "R$ 27,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58275266923"
+  },
+  "foto": "loja/item_kit_po_gloss_58275266923.jpg",
+  "texto": "Pó compacto matte à prova d'água, com vitamina E. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit 2 Batons Líquidos Matte Max Love 601 e 603",
+  "preco": "R$ 23,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58271172343"
+  },
+  "foto": "loja/item_kit_2batons_58271172343.jpg"
+ },
+ {
+  "nome": "Kit Blush Vivai UniBlush + Pó Compacto 207 + Batom Líquido Matte Max Love",
+  "preco": "R$ 33,21 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58275499951"
+  },
+  "foto": "loja/item_kit_blush_po_batom_58275499951.jpg",
+  "texto": "Pó compacto matte à prova d'água, com vitamina E. Blush compacto."
+ },
+ {
+  "nome": "Kit Batom Líquido Matte Max Love 601 + Gloss Ursinho Chaveiro Vivai Perolado",
+  "preco": "R$ 29,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58274477875"
+  },
+  "foto": "loja/item_kit_batom_gloss_58274477875.jpg",
+  "texto": "Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Kit Batom Líquido Matte Max Love 601 + Gloss Mágico Gold Febella",
+  "preco": "R$ 27,90 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58271980218"
+  },
+  "foto": "loja/item_kit_batom_gold_58271980218.jpg",
+  "texto": "Gloss com glitter dourado, brilho intenso."
+ },
+ {
+  "nome": "Kit Blush Vivai UniBlush + Batom Líquido Matte Max Love 603 + Gloss Ursinho Chaveiro Vivai",
+  "preco": "R$ 36,30 o kit (Shopee)",
+  "links": {
+   "Shopee": "https://shopee.com.br/product/254425847/58274474180"
+  },
+  "foto": "loja/item_kit_blush_batom_gloss_58274474180.jpg",
+  "texto": "Blush compacto. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
+ },
+ {
+  "nome": "Pó Compacto Matte Max Love 207",
+  "preco": "R$ 19,00 (Mercado Livre)",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5448216063-po-compacto-max-love-matte-prova-dagua-10g-vitamina-e-207-bege-medio-_JM"
+  },
+  "foto": "loja/item_po207_ml.jpg",
+  "texto": "Pó compacto matte à prova d'água, com vitamina E. Em estoque: bege médio (207) e bege médio escuro (208).",
+  "resumo": "à prova d'água"
+ },
+ {
+  "nome": "Pó Compacto Matte Max Love 208",
+  "preco": "R$ 19,00 (Mercado Livre)",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5448181261-po-compacto-max-love-matte-prova-dagua-10g-vitamina-e-208-bege-medio-escuro-_JM"
+  },
+  "foto": "loja/item_po208_ml.jpg",
+  "texto": "Pó compacto matte à prova d'água, com vitamina E. Em estoque: bege médio (207) e bege médio escuro (208).",
+  "resumo": "à prova d'água"
+ },
+ {
+  "nome": "Batom Líquido Matte Max Love 603 Rosa Amadeirado",
+  "preco": "R$ 19,00 (Mercado Livre)",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-8015913498-batom-liquido-matte-max-love-30h-longa-duraco-603-rosa-amadeirado-_JM"
+  },
+  "foto": "loja/item_batom603_ml.jpg"
+ },
+ {
+  "nome": "Batom Líquido Matte Max Love 601 Pink Fúcsia",
+  "preco": "R$ 19,00 (Mercado Livre)",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-8015987616-batom-liquido-matte-max-love-30h-longa-duraco-601-pink-fucsia-_JM"
+  },
+  "foto": "loja/item_batom601_ml.jpg"
+ },
+ {
+  "nome": "Kit Pó Compacto 207 + Batom Líquido Matte 603 Max Love",
+  "preco": "R$ 25,55 o kit (Mercado Livre)",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5578300633-kit-po-compacto-207-e-batom-matte-30h-603-max-love-presente-_JM"
+  },
+  "foto": "loja/item_po207_603_ml.jpg",
+  "texto": "Pó compacto matte à prova d'água, com vitamina E."
  },
  {
   "nome": "Batom Líquido Matte Max Love 30h",
   "preco": "R$ 14,92 na Shopee (de R$ 15,71)",
   "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/58271516332",
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-8015988068"
+   "Shopee": "https://shopee.com.br/product/254425847/58271516332"
   },
   "foto": "loja/batom_30h.jpg",
   "texto": "Batom líquido matte de longa duração, com ácido hialurônico. Em estoque: pink fúcsia (601) e rosa amadeirado (603).",
@@ -58,48 +223,11 @@
   "nome": "Pó Compacto Matte Max Love",
   "preco": "R$ 14,45 na Shopee (de R$ 15,21)",
   "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/58271171740",
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5448168819"
+   "Shopee": "https://shopee.com.br/product/254425847/58271171740"
   },
   "foto": "loja/po_max_love.jpg",
   "texto": "Pó compacto matte à prova d'água, com vitamina E. Em estoque: bege médio (207) e bege médio escuro (208).",
   "resumo": "à prova d'água"
- },
- {
-  "nome": "Kit Presente Batom Mágico + Gloss Ursinho",
-  "preco": "R$ 29,80 (Mercado Livre)",
-  "foto": "loja/kit_MLB5325882855.jpg",
-  "links": {
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5325882855"
-  },
-  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
- },
- {
-  "nome": "Kit Batom Mágico de Flor + Gloss Gold",
-  "preco": "R$ 29,70 (Mercado Livre)",
-  "foto": "loja/kit_MLB7743258374.jpg",
-  "links": {
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-7743258374"
-  },
-  "texto": "Batom em gel transparente com uma flor dentro; no bastão não tem cor, ela aparece nos lábios: uma passada dá um rosinha leve, duas ou três deixam mais vivo. Gloss com glitter dourado, brilho intenso."
- },
- {
-  "nome": "Kit 2 Gloss Ursinho Chaveiro",
-  "preco": "R$ 37,00 (Mercado Livre)",
-  "foto": "loja/kit_MLB5328512197.jpg",
-  "links": {
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5328512197"
-  },
-  "texto": "Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
- },
- {
-  "nome": "Kit Blush Vivai + Gloss Ursinho",
-  "preco": "R$ 26,10 (Mercado Livre)",
-  "foto": "loja/kit_MLB5328513651.jpg",
-  "links": {
-   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5328513651"
-  },
-  "texto": "Blush compacto. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
  },
  {
   "nome": "Pó Compacto Matte Max Love",
