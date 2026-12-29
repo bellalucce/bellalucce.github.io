@@ -4601,7 +4601,9 @@ def legenda_post(o: dict, n: int = 0, recentes: list[str] | None = None, marcar:
     # 13/11 19h40 (dona: "Só pq não está em promoção não quer dizer que NAO pode postar"): sem "De" na legenda o post
     # não promete desconto — preço como "Só:" e chamada de achadinho, nunca frase de promoção
     mostra_de = bool(o.get("preco_antigo") and de_confiavel(o) and float(o["preco_antigo"]) > float(o.get("preco") or 0))
-    if mostra_de and o.get("_copia") and de_inflado(o):  # 15/12: cópia de referência com "De" inflado sai sem o "De"
+    # 15/12: cópia de referência com "De" inflado sai sem o "De". 29/12: a referência e a bomba que o robô põe na frente
+    # (pedido com origem) passavam sem `_copia` e saíam com ele (5 posts de 18 a 26/12, até 4,2×). O pedido DELA não muda.
+    if mostra_de and (o.get("_copia") or o.get("pedido_origem")) and de_inflado(o):
         mostra_de = False
     if not mostra_de:
         por = por.replace("🗣️ *Por:*", "💰 *Só:*", 1)
