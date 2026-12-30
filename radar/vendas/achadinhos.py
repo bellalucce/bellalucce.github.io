@@ -1117,7 +1117,7 @@ def eh_produto(o: dict) -> bool:
         return False
     if SENSIVEL.search(titulo) or titulo_ruim(titulo) or so_peca(titulo):  # 01/10 (Rita/Nina: 16 de 40 vetadas)
         return False
-    if fora_do_perfil(titulo):
+    if fora_do_perfil_grupo(titulo):  # 30/12: suplemento e faqueiro abertos (dona 21/12)
         return False
     if o.get("grupo") == "pet" and not PET_POPULAR.search(titulo):  # pet: só marca/item popular
         return False
@@ -4721,6 +4721,8 @@ def titulo_do_post(o: dict) -> str:
     from vendas import titulo_regras
     if (o.get("grupo") or "") == "moda":   # 12/10 (Rita): "Sandalia", "Tenis", "Ziper" saem com acento
         t = titulo_regras.acentuar(t)
+    if o.get("_copia"):  # 30/12: na cópia o nome é consertado, não barrado
+        t = titulo_regras.nome_da_copia(t)
     return sem_palavra_repetida(titulo_regras.consertar(t, o.get("grupo") or ""))
 
 
@@ -5195,7 +5197,7 @@ def post_da_loja(agora: datetime | None = None) -> tuple[str, str] | None:
 LEMBRETE_HORAS: tuple[int, ...] = ()
 REFIXAR_LEMBRETE = False  # 03/11: idem — o servidor refixava (e reenviava) o lembrete de 29 em 29 dias
 TEXTO_LEMBRETE = ("📌 *CHEGOU AGORA?*\n\nTodas as ofertas de hoje ficam no nosso site, separadinhas por categoria 👇\n{site}"
-                  "\n\n_Aqui no grupo chegam ofertas novas o dia todo, das 8h às 22h._")  # 01/10 (dona): até as 22h
+                  "\n\n_Aqui no grupo chegam ofertas novas o dia todo, das 8h às 21h._")  # 23/12: 25 por dia, das 8h às 21h (era 22h, 01/10)
 
 
 def lembrete_site(agora: datetime | None = None) -> tuple[str, str] | None:
@@ -5600,7 +5602,54 @@ def fora_do_nicho_grupo(titulo: str) -> bool:
                for m in FORA_NICHO_GRUPO.finditer(titulo or ""))
 
 
-SO_FEMININO_ATE = "2099-12-31"  # dona 03/10 e 05/10 ("promoções péssimas"): só o público dela; sem infantil/eletrônico/casa
+# 30/12 (dona 21/12 13h26: "Nosso grupo ele não é só de beleza, né? Eu já abri o leque para mais coisas"): no grupo, estes
+# assuntos de FORA_NICHO_GRUPO/FORA_PERFIL não barram mais. São barreiras dos revisores (05 a 09/10), não ordem dela. As
+# listas antigas continuam iguais para o site, os cupons e o treino. A ordem da fila segue o gosto dela (gosto_dona.json).
+LEQUE_GRUPO = re.compile(
+    r"(?i)aparelho abdominal|abdominal com ventosa|(?:aparelho|equipamento) .*|"                         # fitness
+    r"escovas? (?:de )?dent|escova dental|creme dental|pasta de dente|fio dental|enxaguante|antiss[ée]ptico bucal|"
+    r"irrigador|dental|dentek|higiene bucal|sa[úu]de bucal|sensodyne|plax|colgate|oral[- ]?b|"           # higiene bucal
+    r"gel energ[ée]tico|beta[- ]?alanina|creatina|whey|pr[ée][- ]?treino|bcaa|glutamina|maltodextrina|taurina|"
+    r"albumina|hipercal[óo]ric|barra (?:de )?prote[íi]na|protein bar|bebida|leite (?:de am[êe]ndoa|em p[óo])|"
+    r"fibras? (?:sol[úu]vel|alimentar|em p[óo])|col[áa]genos? (?:hidrolisado|em p[óo]|verisol|tipo|tri plus|pura vida|profit)|"
+    r"sabonete [íi]ntimo|[íi]ntim[oa]s?|intimus|absorvente|protetor di[áa]rio|"                          # íntimo do dia a dia
+    r"aspirador|lancheira|bolsa t[ée]rmica|cadeira (?:de )?(?:camping|praia)|faqueiro")                  # casa e passeio
+INTIMO_DIA_A_DIA = re.compile(r"(?i)sabonete|absorvente|protetor|len[çc]os?\b|higiene|calcinha|suti[ãa]|moda [íi]ntima")
+# segue fora mesmo com o leque aberto: o que saiu no grupo antes de ela dizer "as promoções estão péssimas" (05/10) e só o
+# modo feminino segurava
+VETO_0510 = re.compile(r"(?i)piercing|mamilo|pescoceira|lavat[óo]rio|atacado|premade|aparador de (?:pelos d[oe] )?nariz|"
+                       r"extens(?:[ãa]o|[õo]es) d[ae] (?:pestana|c[íi]lios)|peniano|vibrat|elizabetano")
+
+
+def _aberto_no_leque(trecho: str, titulo: str) -> bool:
+    if not LEQUE_GRUPO.fullmatch(trecho.strip()):
+        return False
+    return not re.search(r"(?i)[íi]ntim", trecho) or bool(INTIMO_DIA_A_DIA.search(titulo))
+
+
+def proibido_no_grupo(titulo: str) -> bool:
+    """O que ainda não entra no grupo pelo funil próprio: adulto, remédio, réplica escrita, promessa de tratamento, prótese e
+    cola, pet, item técnico de salão, limpeza, enfeite de Natal (config natal_decoracao_liberada) e o que ela vetou."""
+    from vendas import copia_fiel as cf
+    t = titulo or ""
+    if cf.ADULTO.search(t) or cf.REPLICA.search(t) or SENSIVEL.search(t) or VETO_0510.search(t):
+        return True
+    if DECORACAO_FORTE.search(t) and decoracao_fora_do_nicho(t):
+        return True
+    return any(not (m.group(0).lower() == "cola" and COLA_DE_BELEZA.search(t)) and not _aberto_no_leque(m.group(0), t)
+               for m in FORA_NICHO_GRUPO.finditer(t))
+
+
+def fora_do_perfil_grupo(titulo: str) -> bool:
+    """fora_do_perfil sem o suplemento e o faqueiro; ficam "aleatório/sortido/pentes" (dona 04/10: "isso não quero"),
+    termogênico (emagrecimento), bioimpedância e desafio da corda."""
+    t = titulo or ""
+    return not COSMETICO.search(t) and any(not LEQUE_GRUPO.fullmatch(m.group(0)) for m in FORA_PERFIL.finditer(t))
+
+
+# 30/12: o modo só feminino acabou em 21/12 13h26 (dona: "Nosso grupo ele não é só de beleza, né? Eu já abri o leque para
+# mais coisas"). Para voltar: data futura aqui ou em config/achadinhos.json → "so_feminino_ate".
+SO_FEMININO_ATE = "2026-12-20"  # era 2099-12-31: dona 03/10 e 05/10 ("promoções péssimas"): só o público dela; sem infantil/eletrônico/casa
 
 
 def so_feminino_ligado() -> bool:
@@ -5643,13 +5692,13 @@ def no_perfil_feminino(o: dict) -> bool:
 def barrada_na_hora(o: dict) -> bool:
     """04/10: regras novas valem também para o que JÁ estava aprovado no banco (o servidor posta da fila antiga)."""
     t = o.get("titulo") or ""
-    return (de_inflado(o) or fora_do_perfil(t) or titulo_ruim(t)
+    return (de_inflado(o) or fora_do_perfil_grupo(t) or titulo_ruim(t)
             or perfume_grife_sem_ml(o) or preco_proibido(o) or farmacia_shopee_comum(o)
             # 08/10 noite: linha masculina e fora do nicho saem SEMPRE (antes só no modo feminino e só pela palavra
             # "masculino" — Ralph's Club/Malbec/Eudora H passavam), validade só na foto (Océane), título sem o tipo
             # do produto e kit de salão da Shopee comum com "De" de vitrine
             # 04/11 (dona: "comece a incluir roupas masculinas e acessórios"): o masculino DO PERFIL passa
-            or (not no_perfil_masculino(o) and (eh_masculino(o) or fora_do_nicho_grupo(t)))
+            or (not no_perfil_masculino(o) and (eh_masculino(o) or proibido_no_grupo(t)))
             or validade_na_foto(o) or titulo_sem_tipo(o)
             or kit_salao_shopee(o) or titulo_com_defeito(o) or roupa_brega(o)
             # 16/12 19h08 (dona, Lilyeve Growturn: "vc precisa pesquisar e ver oq é, eu não entendi pra que serve"):
@@ -7384,7 +7433,8 @@ def _candidatos(horas: int = 30, so_com_link_curto: bool = True, funil: list | N
         # 06/10 (dona: "por que esse espaço gigante entre os posts?" — à noite sobravam 5–7 ofertas e saía 1 por
         # rodada): se o teto deixa a fila do perfil com menos de 20, dobra o teto (ainda varia o tipo; cílios no máx.
         # 8/dia). 07/10 (dona: "por que parou de postar?" — de manhã eram 38 no perfil e saía 0–1 por rodada): 20 → 60
-        if so_feminino_ligado() and sum(1 for o in out if no_perfil_grupo(o)) < 60:
+        # 30/12: sem o modo feminino conta a fila toda (senão o teto nunca dobrava e o grupo secava à noite)
+        if sum(1 for o in out if not so_feminino_ligado() or no_perfil_grupo(o)) < 60:
             out = _teto(2)
         return out
     alvo = min(VARIEDADE_MIN, rodadas_que_faltam(agora) + 4)  # 1 post por rodada até o fim do horário, com folga
@@ -7699,7 +7749,7 @@ def detalhe_barradas(horas: int = 30) -> str:
               ("vencendo", lambda o, t: vencendo(t)),
               ("vetada pelas revisoras", lambda o, t: revisao_fila.vetada(o, vet, chaves_vet)),
               ("linha masculina", lambda o, t: eh_masculino(o) and not no_perfil_masculino(o)),  # 04/11
-              ("fora do nicho", lambda o, t: fora_do_nicho_grupo(t) and not no_perfil_masculino(o)),
+              ("fora do nicho", lambda o, t: proibido_no_grupo(t) and not no_perfil_masculino(o)),
               ("título sem o tipo do produto", lambda o, t: titulo_sem_tipo(o)),
               ("farmácia/dermo na Shopee sem loja oficial", lambda o, t: farmacia_shopee_comum(o)),
               ("kit de salão na Shopee comum", lambda o, t: kit_salao_shopee(o)),
@@ -7707,7 +7757,7 @@ def detalhe_barradas(horas: int = 30) -> str:
               ("perfume de grife sem ml", lambda o, t: perfume_grife_sem_ml(o)),
               ("validade só na foto", lambda o, t: validade_na_foto(o)),
               ("fora do perfil / título ruim / preço proibido",
-               lambda o, t: fora_do_perfil(t) or titulo_ruim(t) or preco_proibido(o)),
+               lambda o, t: fora_do_perfil_grupo(t) or titulo_ruim(t) or preco_proibido(o)),
               ("título com defeito mecânico (palavras de busca, código, variação, enfeite…)",
                lambda o, t: titulo_com_defeito(o))]
     total: dict = {}
@@ -7734,7 +7784,7 @@ def detalhe_barradas(horas: int = 30) -> str:
 # 09/10 noite (dona: "uma janela de uma hora sem post" — das 8h às 9h45 saíram 3 posts com 8–20 ofertas na fila; à tarde,
 # 4–5 por rodada com 90 e a fila secou às 20h45): o ritmo antigo arredondava para CIMA, somava +1 enquanto sobrasse "1
 # post a cada 3 rodadas" (= 45 min sem post) e, com pouca oferta, postava 1 a cada k rodadas (k chegou a 7 = 1h45).
-MAX_SEM_POST_MIN = 45   # dona: o grupo NUNCA fica 45 min ou mais sem post entre 8h e 22h
+MAX_SEM_POST_MIN = 45   # dona: o grupo NUNCA fica 45 min ou mais sem post entre 8h e 21h
 RESERVA_POR_RODADA = 2  # estoque abaixo de 2 × rodadas que faltam = "baixo": sem +1; o +1 nunca deixa abaixo disso
 
 
@@ -8772,6 +8822,8 @@ def foto_min_de(o: dict) -> int:
     ampliada no envio) é para pedido DELA. Desde 17/11 os pedidos que o robô tira das referências, bombas e relâmpagos
     (bombas.py grava no mesmo pedidos_dona.json, com "origem") ganhavam a mesma folga sem ela ter pedido. Esses voltam
     ao mínimo do grupo (600 px)."""
+    if o.get("_copia"):  # 30/12 (dona 21/12: "copia de um grupo, copia tudo. Só muda o nosso link"): o envio amplia
+        return FOTO_MIN_PEDIDO
     return FOTO_MIN_PEDIDO if o.get("pedido_dona") and not o.get("pedido_origem") else FOTO_MIN_PX
 
 
