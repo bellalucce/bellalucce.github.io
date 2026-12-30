@@ -84,7 +84,8 @@ def main() -> None:
     if (a.SITE / "nossa-loja" / "index.html").exists():
         shutil.copytree(a.SITE / "nossa-loja", SAIDA / "nossa-loja", dirs_exist_ok=True)
         nossa_loja = ["/nossa-loja/"] + [f"/nossa-loja/{d.name}/" for d in sorted((SAIDA / "nossa-loja").iterdir())
-                                         if d.is_dir() and (d / "index.html").exists()]
+                                         if d.is_dir() and (d / "index.html").exists()
+                                         and "location.replace(" not in (d / "index.html").read_text(encoding="utf-8")]
     if (a.SITE / "feed.xml").exists():  # 15/11: feed RSS das ofertas (Pinterest publica sozinho a partir dele)
         shutil.copyfile(a.SITE / "feed.xml", SAIDA / "feed.xml")
     for arq in ("logo.png", "favicon.png", "README.md"):
