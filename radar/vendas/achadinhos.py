@@ -5689,10 +5689,21 @@ def no_perfil_feminino(o: dict) -> bool:
             or (o.get("grupo") == "casa" and bool(CASA_BONITA.search(t))))
 
 
+# 30/12 11h05: com o modo feminino desligado, uma carretilha de pesca das relâmpago do ML foi ao grupo. O leque é casa,
+# mulher, homem, bebê e tênis; isto é nicho. Decisão do Claude, não regra dela; a cópia das referências não passa por aqui.
+NICHO_LONGE = re.compile(r"(?i)\b(?:carretilhas?|molinetes?|anz[oó](?:l|is)|varas? de pesca|linha (?:de )?pesca|isca artificial|"
+                         r"furadeiras?|parafusadeiras?|marteletes?|esmerilhadeiras?|m[aá]quina de solda|"
+                         r"[oó]leo de motor|pneus? \d|kit \d+ pneus?|teste (?:de )?ouro)\b")
+
+
+def nicho_longe(o: dict) -> bool:
+    return not (o.get("_copia") or o.get("_fiel")) and bool(NICHO_LONGE.search(o.get("titulo") or ""))
+
+
 def barrada_na_hora(o: dict) -> bool:
     """04/10: regras novas valem também para o que JÁ estava aprovado no banco (o servidor posta da fila antiga)."""
     t = o.get("titulo") or ""
-    return (de_inflado(o) or fora_do_perfil_grupo(t) or titulo_ruim(t)
+    return (nicho_longe(o) or de_inflado(o) or fora_do_perfil_grupo(t) or titulo_ruim(t)
             or perfume_grife_sem_ml(o) or preco_proibido(o) or farmacia_shopee_comum(o)
             # 08/10 noite: linha masculina e fora do nicho saem SEMPRE (antes só no modo feminino e só pela palavra
             # "masculino" — Ralph's Club/Malbec/Eudora H passavam), validade só na foto (Océane), título sem o tipo
