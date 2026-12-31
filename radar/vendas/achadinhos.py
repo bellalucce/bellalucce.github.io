@@ -2602,7 +2602,7 @@ def vitrine(horas: int = 36) -> str:
     # 30/09 segurança: CSP — o site não carrega nada de fora (só fotos https); se algum texto escapasse do E(), o navegador
     # ainda bloquearia script/formulário/objeto de terceiros.
     pagina = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://gc.zgo.at; connect-src 'self' https://bellalucce.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Promos VIP | Bella Lucce: promoções de beleza hoje (maquiagem, skincare, dermo, perfume, moda para ela e para ele)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Promos VIP | Bella Lucce: promoções de beleza hoje</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.png"><meta property="og:image" content="https://bellalucce.github.io/logo.png">
 <meta name="lomadee" content="2324685">
@@ -2610,7 +2610,7 @@ def vitrine(horas: int = 36) -> str:
 <link rel="canonical" href="https://bellalucce.github.io/">{_LD_INICIAL}
 <meta property="og:title" content="Promos VIP ✨ | Bella Lucce"><meta property="og:type" content="website">
 <meta property="og:description" content="Promoções de maquiagem, skincare, dermo, perfume, cabelo e moda, para elas e para eles, com desconto de verdade.">
-<meta name="description" content="Achadinhos e promoções de beleza de hoje: maquiagem, skincare, dermocosméticos, perfume, cabelo e moda (feminina e masculina) da Shopee, Amazon, Mercado Livre e mais. Entre no grupo de achadinhos grátis no WhatsApp.">
+<meta name="description" content="Promoções de beleza de hoje: maquiagem, skincare, perfume e cabelo da Shopee, Amazon, Mercado Livre e mais. Entre no grupo grátis do WhatsApp.">
 <style>
 {SITE_CSS}
 nav{{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;position:sticky;top:0;z-index:3;background:#FBF4E6f2;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--linha);scrollbar-width:none}}nav::-webkit-scrollbar{{display:none}}
@@ -2677,7 +2677,7 @@ fetch('ofertas.json?v='+Date.now()).then(r=>r.json()).then(d=>{{T=d;filtrar()}})
     except Exception as ex:  # noqa: BLE001
         print("páginas da nossa loja falharam:", ex)
     try:  # 15/11 03h40 (Claude): a inicial não levava a nenhuma dessas páginas (o Google só as achava pelo sitemap)
-        (SITE / "index.html").write_text(_links_paginas(pagina, ofs_amigo=(SITE / "amigo-secreto" / "index.html").exists()),
+        (SITE / "index.html").write_text(_rodape_paginas(_links_paginas(pagina, ofs_amigo=(SITE / "amigo-secreto" / "index.html").exists())),
                                          encoding="utf-8")
     except Exception as ex:  # noqa: BLE001
         print("links das páginas na inicial falharam:", ex)
@@ -2798,6 +2798,80 @@ def _slug_produto(nome: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:60].strip("-")
 
 
+# 31/12: a busca corta título depois de ~60 letras e descrição depois de ~155
+SEO_TITULO, SEO_DESC_MIN, SEO_DESC = 60, 70, 155
+_SEO_ENCURTA = (r" Perolado", r" Chaveiro(?: Vivai)?", r"(?<=Blush Vivai) UniBlush",
+                r" Max Love", r" Líquidos?", r" Febella", r" Compacto")
+
+
+def seo_titulo(nome: str, marca: str = " · Bella Lucce") -> str:
+    """Nome inteiro (com a marca se couber); senão tira as palavras que menos dizem; senão corta na vírgula ou na palavra."""
+    nome = " ".join(str(nome).split()).replace("escolhe o trio de cores", "escolhe as cores")
+    for t in (nome + marca, nome):
+        if len(t) <= SEO_TITULO:
+            return t
+    m = re.match(r"^(.{20,}?) (?:em|com) [^,:]+(, d[ao] [^,:]+)", nome)   # sai o detalhe do meio, fica a marca
+    if m and len(m[1] + m[2]) <= SEO_TITULO:
+        return seo_titulo(m[1] + m[2], marca)
+    curto = nome
+    for rx in _SEO_ENCURTA:
+        curto = re.sub(rx, "", curto)
+        if len(curto) <= SEO_TITULO:
+            return curto + marca if len(curto + marca) <= SEO_TITULO else curto
+    virgulas = next((v for s in ":," if (v := [m.start() for m in re.finditer(s, nome[:SEO_TITULO + 1]) if m.start() >= 30])), [])
+    curto = nome[:virgulas[-1]] if virgulas else curto[:SEO_TITULO + 1].rsplit(" ", 1)[0]
+    curto = re.sub(r"(?i)(?:\s+(?:e|de|da|do|com|em|para|no|na)|\s*[+,:·-])+$", "", curto)
+    return curto + marca if len(curto + marca) <= SEO_TITULO else curto
+
+
+def seo_descricao(texto: str, fim: str = "", complemento: str = "") -> str:
+    """De 70 a 155 letras: frases inteiras enquanto couber; `fim` (preço) fica sempre; curta demais ganha o complemento."""
+    texto, fim = " ".join(str(texto).split()), fim.strip()
+    cheia = f"{texto} {fim}".strip()
+    if len(cheia) > SEO_DESC:
+        cabe = SEO_DESC - len(fim) - (1 if fim else 0)
+        corte = ""
+        for frase in re.split(r"(?<=[.;!?])\s+", texto):
+            if len(f"{corte} {frase}".strip()) > cabe:
+                break
+            corte = f"{corte} {frase}".strip()
+        corte = re.sub(r";$", ".", corte)
+        if len(f"{corte} {fim}".strip()) < SEO_DESC_MIN:
+            corte = re.sub(r"(?i)(?:\s+(?:e|de|da|do|com|em|para|no|na|que)|\s*[+,;:·-])+$", "",
+                           texto[:cabe].rsplit(" ", 1)[0]) + "…"
+        cheia = f"{corte} {fim}".strip()
+    if len(cheia) < SEO_DESC_MIN and complemento and len(f"{cheia} {complemento}") <= SEO_DESC:
+        cheia = f"{cheia} {complemento}"
+    return cheia
+
+
+def _rodape_paginas(pagina: str) -> str:
+    """31/12: páginas que nenhum menu levava (nenhum link interno) ganham um link discreto no pé da inicial."""
+    links = [("black-friday-beleza", "Black Friday de beleza"), ("links", "Todos os nossos links")]
+    if not epoca_de_natal():   # na época elas já estão no menu de cima
+        links += [(v[0], PRESENTE_SEM_DATA[k][0].replace(" hoje", "")) for k, v in PAGINAS_PRESENTE.items()
+                  if (SITE / v[0] / "index.html").exists()]
+    bloco = ('<p class="mais" style="text-align:center;font-size:12px;line-height:2;padding:0 16px">Veja também: '
+             + " · ".join(f'<a style="color:var(--car2)" href="{s}/">{_html.escape(t)}</a>' for s, t in links) + "</p>")
+    return pagina.replace("<footer>", bloco + "<footer>", 1)
+
+
+def _ligar_fora_da_vitrine(base, prods: list[dict], acabou: list[dict]) -> None:
+    """31/12: a página de quem saiu da vitrine continua no sitemap e não tinha link nenhum. Cada uma ganha um link no pé de
+    uma página de produto (em roda). A lista da loja segue só com o que tem (22/12)."""
+    fora = [p for p in acabou if (arq := base / p["slug"] / "index.html").exists()
+            and "location.replace(" not in arq.read_text(encoding="utf-8")]
+    links: dict[str, list[str]] = {}
+    for i, p in enumerate(fora):
+        links.setdefault(prods[i % len(prods)]["slug"], []).append(
+            f'<a style="color:var(--car2)" href="../{p["slug"]}/">{_html.escape(p["nome"])}</a>')
+    for slug, ls in links.items():
+        arq = base / slug / "index.html"
+        bloco = ('<p class="mais" style="text-align:center;font-size:12px;line-height:2;padding:0 16px">Veja também: '
+                 + " · ".join(ls) + "</p>")
+        arq.write_text(arq.read_text(encoding="utf-8").replace("<footer>", bloco + "<footer>", 1), encoding="utf-8")
+
+
 def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
     """15/11 04h55 (Claude, noite): uma página por produto da NOSSA loja (/nossa-loja/<produto>/) mais a lista
     (/nossa-loja/), com dados estruturados de Produto (preço em reais, em estoque, vendido pela Bella Lucce). Quem
@@ -2829,6 +2903,10 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
 
     def cabeca(titulo: str, desc: str, url: str, foto: str, ld: dict) -> str:
         ld_txt = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+        if len(titulo) > SEO_TITULO:
+            titulo = seo_titulo(ld["name"])
+        corpo, sep, preco = desc.partition(" R$ ")
+        desc = seo_descricao(corpo, ("R$ " + preco) if sep else "", "Na nossa loja Bella Lucce.")
         return (f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
                 f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(titulo)}</title>'
                 f'<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">'
@@ -2938,6 +3016,7 @@ def paginas_nossa_loja(agora: datetime | None = None) -> list[str]:
         + '<header class="hero"><a href="../"><img class="logo" src="../logo.png" alt="Bella Lucce"></a>'
         '<p class="sobre">Bella Lucce</p><h1>Nossa loja</h1><div class="orn">✦</div></header>'
         f'<main>{cartoes}</main>' + rodape(prods[0]["link"]), encoding="utf-8")
+    _ligar_fora_da_vitrine(base, prods, acabou)
     return feitos
 
 
@@ -3206,9 +3285,16 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
             continue
         lojas = sorted({o["l"] for o in ofs if o.get("l")})
         maior = max((int(o.get("d") or 0) for o in ofs), default=0)
-        desc = (f"{len(ofs)} {titulo[0].lower() + titulo[1:]}: {assunto}. Até {maior}% OFF"
-                + (f" em {', '.join(lojas[:4])}" if lojas and not k.startswith(("loja:", "esp:")) else "")
-                + f". Preço conferido em {hoje}.")
+        inicio, conferido = f"{len(ofs)} {titulo[0].lower() + titulo[1:]}: {assunto}.", f"Preço conferido em {hoje}."
+        em_lojas = f" em {', '.join(lojas[:4])}" if lojas and not k.startswith(("loja:", "esp:")) else ""
+        desc = f"{inicio} Até {maior}% OFF{em_lojas}. {conferido}"
+        if len(desc) > SEO_DESC:   # 31/12: primeiro saem os nomes das lojas, depois o "Até X% OFF"
+            desc = f"{inicio} Até {maior}% OFF. {conferido}"
+        if len(desc) > SEO_DESC:
+            desc = seo_descricao(inicio, conferido)
+        aba = f"{titulo} ({hoje[:5]}) | Bella Lucce"
+        if len(aba) > SEO_TITULO:
+            aba = f"{titulo} | Bella Lucce"
         outras = "".join(f'<a class="oce" href="../{paginas[x][0]}/">{e(paginas[x][1].replace(" hoje", ""))}</a>'
                          for x in no_menu if x != k)
         if natal and (SITE / "amigo-secreto" / "index.html").exists():  # 15/11 (Claude): época de amigo secreto, link interno
@@ -3237,7 +3323,7 @@ def paginas_categoria(dados: list[dict], grupo: str | None = None) -> dict:
         foto_previa = capa["f"] if capa else f"{SITE_URL}/logo.png"
         alt_previa = capa["t"][:100] if capa else "Bella Lucce"
         pagina = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://gc.zgo.at; connect-src 'self' https://bellalucce.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(titulo)} ({hoje[:5]}) | Bella Lucce</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(aba)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="../favicon.png"><link rel="canonical" href="{url}">
 <link rel="alternate" type="application/rss+xml" title="Bella Lucce: promoções de beleza hoje" href="{SITE_URL}/feed.xml">
