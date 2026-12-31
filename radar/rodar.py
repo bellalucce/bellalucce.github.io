@@ -135,6 +135,9 @@ def main() -> None:
         f"/p/{d.name}/" for d in sorted((SAIDA / "p").glob("*")) if d.is_dir()]
     hoje = time.strftime("%Y-%m-%d")
     (SAIDA / "sitemap.xml").write_text(mapa_do_site(base, paginas, hoje), encoding="utf-8")
+    # 31/12 (Opus 5.6): segunda cópia só com os endereços; o Google não lia a sitemap.xml ("Não foi possível buscar")
+    (SAIDA / "sitemap-google.xml").write_text(re.sub(r"<image:image>.*?</image:image>", "", mapa_do_site(base, paginas, hoje), flags=re.S)
+                                              .replace(' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', ""), encoding="utf-8")
     # 15/11 06h10 (Claude): llms.txt (resumo do site para as buscas com IA: ChatGPT, Perplexity), páginas que existem
     try:
         titulos = {v[0]: v[1].replace(" hoje", "") for v in todas}
