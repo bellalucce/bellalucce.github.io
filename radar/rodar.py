@@ -159,7 +159,7 @@ def main() -> None:
         (SAIDA / "llms.txt").write_text("\n".join(linhas) + "\n", encoding="utf-8")
     except Exception as e:  # extra: sem ele o site sai igual
         print("llms.txt falhou:", e)
-    (SAIDA / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
+    (SAIDA / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\nSitemap: {base}/sitemap-google.xml\n", encoding="utf-8")
     novo ={r["id"]: r["link_loja"] for r in db.consultar(
         "SELECT id, link_loja FROM ofertas WHERE fonte = 'promobit' AND link_loja IS NOT NULL "
         "AND atualizado_em >= datetime('now', 'localtime', '-3 days')")}
