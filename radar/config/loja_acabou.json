@@ -104,5 +104,45 @@
    "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5328513651"
   },
   "em_casa": false
+ },
+ {
+  "nome": "Pó Compacto Matte Max Love 207",
+  "foto": "loja/item_po207_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5448216063-po-compacto-max-love-matte-prova-dagua-10g-vitamina-e-207-bege-medio-_JM"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Pó Compacto Matte Max Love 208",
+  "foto": "loja/item_po208_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5448181261-po-compacto-max-love-matte-prova-dagua-10g-vitamina-e-208-bege-medio-escuro-_JM"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Batom Líquido Matte Max Love 603 Rosa Amadeirado",
+  "foto": "loja/item_batom603_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-8015913498-batom-liquido-matte-max-love-30h-longa-duraco-603-rosa-amadeirado-_JM"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Batom Líquido Matte Max Love 601 Pink Fúcsia",
+  "foto": "loja/item_batom601_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-8015987616-batom-liquido-matte-max-love-30h-longa-duraco-601-pink-fucsia-_JM"
+  },
+  "em_casa": false
+ },
+ {
+  "nome": "Kit Pó Compacto 207 + Batom Líquido Matte 603 Max Love",
+  "foto": "loja/item_po207_603_ml.jpg",
+  "links": {
+   "Mercado Livre": "https://produto.mercadolivre.com.br/MLB-5578300633-kit-po-compacto-207-e-batom-matte-30h-603-max-love-presente-_JM"
+  },
+  "em_casa": false
  }
 ]
