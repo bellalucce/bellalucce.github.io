@@ -210,26 +210,6 @@
   "texto": "Pó compacto matte à prova d'água, com vitamina E."
  },
  {
-  "nome": "Batom Líquido Matte Max Love 30h",
-  "preco": "R$ 14,92 na Shopee (de R$ 15,71)",
-  "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/58271516332"
-  },
-  "foto": "loja/batom_30h.jpg",
-  "texto": "Batom líquido matte de longa duração, com ácido hialurônico. Em estoque: pink fúcsia (601) e rosa amadeirado (603).",
-  "resumo": "matte de longa duração"
- },
- {
-  "nome": "Pó Compacto Matte Max Love",
-  "preco": "R$ 14,45 na Shopee (de R$ 15,21)",
-  "links": {
-   "Shopee": "https://shopee.com.br/product/254425847/58271171740"
-  },
-  "foto": "loja/po_max_love.jpg",
-  "texto": "Pó compacto matte à prova d'água, com vitamina E. Em estoque: bege médio (207) e bege médio escuro (208).",
-  "resumo": "à prova d'água"
- },
- {
   "nome": "Pó Compacto Matte Max Love",
   "preco": "R$ 14,45 na Shopee (de R$ 15,21)",
   "links": {
@@ -268,7 +248,7 @@
   "texto": "Pó compacto matte à prova d'água, com vitamina E. Gloss em formato de ursinho com chaveiro, brilho suave, vira acessório de bolsa."
  },
  {
-  "nome": "Kit Ano Novo Pó Compacto + Gloss Gold Dourado",
+  "nome": "Kit Pó Compacto + Gloss Gold Dourado",
   "preco": "R$ 26,90 (Shopee)",
   "links": {
    "Shopee": "https://shopee.com.br/product/254425847/58275262630"
