@@ -5290,6 +5290,9 @@ def post_da_loja(agora: datetime | None = None) -> tuple[str, str] | None:
 # (era (12, 18) desde 30/09; a mensagem do site ela fixa à mão)
 LEMBRETE_HORAS: tuple[int, ...] = ()
 REFIXAR_LEMBRETE = False  # 03/11: idem — o servidor refixava (e reenviava) o lembrete de 29 em 29 dias
+# 02/01/2027: servidor novo, sem o registro antigo, mandou de novo o "AVISO DE PREÇO" e tentou fixá-lo. A fixada é a de
+# boas-vindas, que a dona aprovou em 01/01 ("A mensagem fixada eu acho excelente"). Só volta com o sim dela.
+FIXAR_AVISO_PRECO = False
 TEXTO_LEMBRETE = ("📌 *CHEGOU AGORA?*\n\nTodas as ofertas de hoje ficam no nosso site, separadinhas por categoria 👇\n{site}"
                   "\n\n_Aqui no grupo chegam ofertas novas o dia todo, das 8h às 21h._")  # 23/12: 25 por dia, das 8h às 21h (era 22h, 01/10)
 
