@@ -26,7 +26,7 @@
   "telegram": 1,
   "whatsapp_canal": 0
  },
- "grupo_quem": "pc",
+ "grupo_quem": "nuvem",
  "aviso_preco_substitui_fixada": true,
  "so_feminino_ate": "2026-12-20",
  "telegram": "",
@@ -56,13 +56,6 @@
   22
  ],
  "intervalo_rodada_min": 15,
- "horario_hoje": {
-  "dia": "2027-01-02",
-  "horario": [
-   9,
-   22
-  ]
- },
  "ritmo": {
   "ligado": true,
   "ofertas_por_dia": 9,
