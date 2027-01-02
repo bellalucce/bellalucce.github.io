@@ -4359,6 +4359,14 @@ def conferir_legenda(o: dict, texto: str, quando: str = "") -> list[str]:
         probs.append("preço exclusivo Prime sem o aviso 'pra quem é Prime'")
     if s.get("so_pix") and " no Pix" not in (texto or ""):
         probs.append("preço só no Pix sem o aviso 'no Pix'")
+    # 02/01/2027: o leave-in Redken saiu a R$ 186,89 com a referência a R$ 119 (a varredura já barra isso, mas o preço é
+    # relido logo antes de postar e a conta não era refeita). Pedido da dona passa.
+    try:
+        deles, nosso = float(s.get("por_deles") or 0), float(o.get("preco") or 0)
+    except (TypeError, ValueError):
+        deles = nosso = 0
+    if deles and nosso > deles * 1.15 and not (o.get("pedido_dona") or s.get("pedido_dona")):
+        probs.append(f"preço subiu: nosso R$ {nosso:.2f}, referência R$ {deles:.2f}")
     # (05/11 dona: sem horário na frente do preço → saiu a trava "Amazon sem a hora do preço")
     # 03/10 (dona apagou o post): "O pato protetor solar muda de cor quando exposto ao sol, mas não muda…" — título que é
     # FRASE traduzida (não nome de produto) nunca vai para o grupo
