@@ -6264,9 +6264,7 @@ def _relidos_gravar(chave: str, id_oferta, dados: dict, horas: float, agora: dat
         atual[chave][str(id_oferta)] = {**dados, "ate": (agora + timedelta(hours=horas)).isoformat(timespec="seconds")}
         p = _relidos_arq()
         p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(atual, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, p)
+        config.gravar_json(p, atual)
     except Exception:  # noqa: BLE001 — a lembrança é secundária; a rodada segue
         pass
 
@@ -6544,19 +6542,39 @@ def ordem_do_pedido(o: dict, p: dict) -> tuple:
     return (ORIGEM_ORDEM["referencia"], -((1 - pr / de) if 0 < pr < de else 0.0))
 
 
+def mudar_pedidos_dona(mudar) -> bool:
+    """02/01: o ÚNICO jeito de gravar o pedidos_dona.json. Cinco programas gravavam cada um do seu jeito, três com o mesmo
+    nome provisório (PermissionError no bombas.log) e sem trava: dois juntos perdiam pedido. Aqui: trava, lê de novo, muda
+    e troca de uma vez. `mudar(d)` devolve o dicionário novo, ou None para deixar como está. Arquivo que existe e não abre
+    nunca é trocado: PedidoErro."""
+    from vendas import envios
+    with envios.trava_arquivo(PEDIDOS_DONA):
+        try:
+            d = json.loads(PEDIDOS_DONA.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            d = {}
+        except (OSError, ValueError):
+            raise PedidoErro(f"{PEDIDOS_DONA.name} ilegível — não sobrescrevo os pedidos que já estão lá") from None
+        if not isinstance(d, dict):
+            raise PedidoErro(f"{PEDIDOS_DONA.name} fora do formato")
+        novo = mudar(d)
+        if novo is None:
+            return False
+        config.gravar_json(PEDIDOS_DONA, novo, indent=1)
+    return True
+
+
 def marcar_origem(oid: str, origem: str) -> bool:
     """17/11: diz no pedidos_dona.json de onde veio o pedido ("bomba" ou "referencia", do bombas.py). Não mexe em mais nada."""
+    def muda(d: dict):
+        if not isinstance(d.get(oid), dict):
+            return None
+        d[oid]["origem"] = origem
+        return d
     try:
-        d = json.loads(PEDIDOS_DONA.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return mudar_pedidos_dona(muda)
+    except (PedidoErro, OSError):   # só um rótulo de ordem: não derruba a rodada das bombas
         return False
-    if not isinstance(d, dict) or not isinstance(d.get(oid), dict):
-        return False
-    d[oid]["origem"] = origem
-    tmp = PEDIDOS_DONA.with_suffix(".tmp")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(PEDIDOS_DONA)
-    return True
 
 
 def _pedidos_da_dona(amazon_ok: str) -> list[dict]:
@@ -6886,21 +6904,10 @@ def ler_anuncio_ml(html: str, mlb: str) -> dict:
 
 def _gravar_pedido_dona(oid: str, grupo: str | None = None, alvo: str | None = None) -> None:
     """Põe o id no COMEÇO de pedidos_dona.json (mesmo formato da Rafa/Océane: {id: {"quando", "motivo", "grupo"?}})."""
-    arq = PEDIDOS_DONA
-    try:
-        d = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
-    except (OSError, ValueError):
-        raise PedidoErro(f"{arq.name} ilegível — não sobrescrevo os pedidos que já estão lá") from None
-    if not isinstance(d, dict):
-        raise PedidoErro(f"{arq.name} fora do formato")
     novo = {"quando": datetime.now().isoformat(timespec="seconds"), "motivo": MOTIVO_PEDIDO_WHATSAPP,
             **({"grupo": grupo} if grupo else {}),
             **({"alvo": alvo} if alvo else {})}  # 18/11 21h: o MLB pedido (nunca o link de terceiro)
-    d = {oid: novo, **{k: v for k, v in d.items() if k != oid}}
-    arq.parent.mkdir(parents=True, exist_ok=True)
-    tmp = arq.with_suffix(".tmp")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(arq)
+    mudar_pedidos_dona(lambda d: {oid: novo, **{k: v for k, v in d.items() if k != oid}})
 
 
 def _pendente(mlb: str | None, texto: str | None, motivo: str, tirar: bool = False, link: str | None = None) -> None:

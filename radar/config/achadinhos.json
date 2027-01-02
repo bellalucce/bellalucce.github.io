@@ -111,6 +111,7 @@
    "antes_teto_hora": 6
   },
   "espalhar_na_hora": true,
+  "sem_amontoar": true,
   "teto_rodada": 4,
   "teste_menos_posts": {
    "ligado": true,
