@@ -8180,7 +8180,7 @@ def _cabe_na_troca(antes: list[str]):
 META_FUNDO = 15   # quantas ofertas a mais ler da fila normal quando a loja da meta ficou sem nenhuma que caiba
 
 
-def _mais_da_meta(out: list[dict], restos: list[dict], lojas: set, pode, ler) -> list[dict]:
+def _mais_da_meta(out: list[dict], restos: list[dict], lojas: set, pode, ler, masc_livres: int = 0) -> list[dict]:
     """22/12 (rodada das 12h: Amazon com 7 e Magalu com 6 na fila, as duas devendo a meta, e saíram ML + Shopee): no modo
     cópia a trava de lojas só enxergava as `n` ofertas da fila normal, que não olha o tipo postado há pouco. A vaga da
     meta ia para uma oferta que a trava barrava em seguida (sérum de boca, com gloss às 11h) e a loja ficava de fora,
@@ -8192,7 +8192,8 @@ def _mais_da_meta(out: list[dict], restos: list[dict], lojas: set, pode, ler) ->
     # contra o resto da rodada passavam por caber: a loja não era lida mais fundo e a vaga se perdia.
     saem = [i for i, x in enumerate(out) if not cota_lojas.link_da_dona(x)]
     cabe = lambda o: (pode(o, []) if not out else  # noqa: E731
-                      any(cota_lojas._masc(o) == cota_lojas._masc(out[i]) and pode(o, out[:i] + out[i + 1:]) for i in saem))
+                      any((cota_lojas._masc(o) == cota_lojas._masc(out[i]) or (masc_livres > 0 and cota_lojas._masc(o)))
+                          and pode(o, out[:i] + out[i + 1:]) for i in saem))
     falta = {lj for lj in lojas if all(cota_lojas._loja(x) != lj for x in out)
              and not any(cota_lojas._loja(o) == lj and cabe(o) for o in restos)}
     if not falta:
@@ -8265,12 +8266,13 @@ def _fila_posts_base(n: int = 5, horas: int = 30, so_com_link_curto: bool = True
                     and (bool(o.get("_copia")) or (not tipo_na_rodada(o, [x for x in atual if x is not o])
                                                    and (tipo_repetivel(o) or "") not in recentes)))
         atras = cota_lojas.atrasadas(canal)
+        masc_livres = cota_lojas.vagas_masculinas(out) if canal == "grupo" else 0   # 02/01: 3 em 10, não por rodada
         if canal == "grupo" and n <= MIX_NOITE_MAX_RODADA:
             restos += _mais_da_meta(out, restos, (atras | cota_lojas.muito_atrasadas()) & set(cota_lojas.META_DIA), _pode_copia,
                                     lambda: _fila_normal(n + META_FUNDO, horas, so_com_link_curto, conferir_foto, canal,
-                                                         META_FUNDO))
+                                                         META_FUNDO), masc_livres)
         out = cota_lojas.trava_na_fila(out, restos, n, cota_lojas.posts_24h(), _pode_copia,
-                                       atrasadas=atras,
+                                       atrasadas=atras, masc_livres=masc_livres,
                                        # 19/11 15h08: no modo cópia esta trava é a que fica, e não tinha a 2ª vaga
                                        dobrar=cota_lojas.muito_atrasadas() if canal == "grupo" else None,
                                        # 27/11: loja sumida há 6 h+ (o ML na Black) fura também a meta
@@ -8629,13 +8631,14 @@ def _fila_normal(n: int = 5, horas: int = 30, so_com_link_curto: bool = True, co
         from vendas import cota_lojas
         restos = [x for k in ("B", "M", "C", "O") for x in filas[k]]
         atras = cota_lojas.atrasadas(canal)
+        masc_livres = cota_lojas.vagas_masculinas(out) if canal == "grupo" else 0   # 02/01: 3 em 10, não por rodada
         if canal == "grupo" and n <= MIX_NOITE_MAX_RODADA and not fundo:
             # 22/12 13h: a leitura mais funda da loja da meta só existia no modo cópia. Aqui a fila já vem cortada em
             # RESGATE_META por loja (2 perfumes): se nenhuma coube, lê as próximas dela, com as mesmas regras.
             restos += _mais_da_meta(out, restos, (atras | cota_lojas.muito_atrasadas()) & set(cota_lojas.META_DIA),
-                                    _pode_trava, lambda: _fundo_da_meta(horas, so_com_link_curto))
+                                    _pode_trava, lambda: _fundo_da_meta(horas, so_com_link_curto), masc_livres)
         out = cota_lojas.trava_na_fila(out, restos, n, posts_dia, _pode_trava,
-                                       atrasadas=atras,
+                                       atrasadas=atras, masc_livres=masc_livres,
                                        dobrar=cota_lojas.muito_atrasadas() if canal == "grupo" else None,
                                        sumidas_longas=cota_lojas.sumidas(canal) if canal == "grupo" else None)
     except Exception as e:  # noqa: BLE001 — a trava nunca derruba a rodada
